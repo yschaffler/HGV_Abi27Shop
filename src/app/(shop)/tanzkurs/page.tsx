@@ -6,6 +6,7 @@ import { DanceRegistrationForm } from '@/components/dance/dance-registration-for
 import { Markdown } from '@/components/markdown';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatCents } from '@/lib/money';
 import { countTakenSpots, evaluateDanceWindow, getDanceVisibility } from '@/server/dance/settings';
@@ -94,6 +95,14 @@ export default async function DanceCoursePage() {
               </span>
             ) : null}
           </div>
+          {/* Auf dem Handy steht das Formular weit unten – der Knopf springt direkt hin. */}
+          {window.isOpen && !full ? (
+            <div className="mt-8">
+              <Button asChild variant="ink" size="xl">
+                <a href="#anmelden">Jetzt anmelden</a>
+              </Button>
+            </div>
+          ) : null}
         </div>
       </section>
 
