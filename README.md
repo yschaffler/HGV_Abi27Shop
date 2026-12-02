@@ -473,7 +473,9 @@ zurück. Zum Testen kann man den Beitrag vorübergehend auf 0,50 € setzen.
 * **Einstellungen:** Freischalten, Titel, Beitrag, Anmeldezeitraum, Höchstzahl, Infotext
   (Markdown) und Teilnahmebedingungen. Die Bedingungen müssen bei der Anmeldung bestätigt
   werden.
-* **Übersicht:** bezahlt, Paare, ohne Partner (nach Rolle), Zahlung offen.
+* **Übersicht:** bezahlt, Paare, ohne Partner, Zahlung offen.
+* **Noch ohne Partner:** alle bezahlten Anmeldungen ohne Partner, mit Vermerk, wer in der
+  Liste für Teilnehmende steht.
 * **Paar von Hand bilden** aus den bezahlten Anmeldungen ohne Partner. Auf Wunsch geht eine
   Mail an beide.
 * **Einzelne Anmeldung:** Zahlung bei Stripe prüfen, Bestätigung (erneut) senden, Paar
@@ -490,8 +492,12 @@ zurück. Zum Testen kann man den Beitrag vorübergehend auf 0,50 € setzen.
 3. Wer sich mit dem Code oder über den Link anmeldet und bezahlt, ist automatisch als Paar
    eingetragen. Über den Link geht das auch ohne Zugangscode, also für Partner von
    außerhalb der Q13.
-4. Wer schon angemeldet ist, kann den Code der anderen Person auf seiner Anmeldeseite
-   eingeben. Wer niemanden hat, bleibt in der Liste „ohne Partner“ und wird zugeordnet.
+4. Wer schon angemeldet ist, kann den Code der anderen Person jederzeit später auf seiner
+   Anmeldeseite eingeben. Den Link dorthin gibt es in der Bestätigungsmail oder über
+   „Schon angemeldet?“ auf `/tanzkurs`.
+5. Wer niemanden hat, sieht auf seiner Anmeldeseite, wer auch noch frei ist – sofern diese
+   Personen zugestimmt haben (freiwillig, nur Vor- und Nachname). Wer übrig bleibt, wird
+   von einem Admin zugeordnet.
 
 Ein Paar löst nur ein Admin auf. Mit derselben E-Mail-Adresse gibt es nur eine laufende
 Anmeldung; wer sich doppelt anmeldet, bekommt den Link zur bestehenden per Mail.

@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CircleAlertIcon, CircleCheckIcon, HeartHandshakeIcon, LoaderCircleIcon } from 'lucide-react';
+import { CircleAlertIcon, CircleCheckIcon, HeartHandshakeIcon, LoaderCircleIcon, UsersIcon } from 'lucide-react';
 import { CopyField } from '@/components/dance/copy-field';
 import { DancePageEffects } from '@/components/dance/dance-page-effects';
 import { DancePairForm } from '@/components/dance/dance-pair-form';
+import { DancePartnerList } from '@/components/dance/dance-partner-list';
 import { DancePreviewBanner } from '@/components/dance/dance-preview-banner';
 import { DanceResumeForm } from '@/components/dance/dance-resume-form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCents } from '@/lib/money';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
-import { DANCE_ROLE_LABEL } from '@/lib/validation/dance';
 import { publicTokenSchema } from '@/lib/validation/order';
+import { canSeePartnerList, listOpenPartners } from '@/server/dance/partner-list';
 import { reconcileDanceRegistration } from '@/server/dance/payment';
 import { findRegistrationByPublicToken } from '@/server/dance/registration';
 import { evaluateDanceWindow, getDanceVisibility } from '@/server/dance/settings';
@@ -76,6 +77,8 @@ export default async function DanceRegistrationPage({ params, searchParams }: Pa
   const unpaid = status === 'PENDING' || status === 'FAILED';
   const canResume = unpaid && evaluateDanceWindow(settings).isOpen;
   const inviteUrl = appUrl(`/tanzkurs/einladung/${registration.inviteToken}`);
+  const showPartnerList = canSeePartnerList(registration);
+  const openPartners = showPartnerList ? await listOpenPartners(registration) : [];
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
@@ -158,31 +161,56 @@ export default async function DanceRegistrationPage({ params, searchParams }: Pa
                   ) : null}
 
                   <div>
-                    <p className="text-muted-foreground text-sm">Dein Partnercode</p>
-                    <p className="font-display mt-1 text-4xl tracking-[0.15em]">{registration.partnerCode}</p>
-                  </div>
-
-                  <div>
-                    <p className="text-muted-foreground mb-2 text-sm">
-                      Oder schick diesen Einladungslink. Damit kann sich deine Tanzpartnerin bzw. dein
-                      Tanzpartner auch ohne Zugangscode anmelden – zum Beispiel von einer anderen Schule.
-                    </p>
-                    <CopyField value={inviteUrl} label="Einladungslink" />
-                  </div>
-
-                  <div className="border-border border-t pt-5">
                     <p className="text-muted-foreground mb-3 text-sm">
-                      Ist deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann gib hier ihren
-                      bzw. seinen Code ein.
+                      Hat sich deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann gib hier
+                      ihren bzw. seinen Code ein – das geht jederzeit, auch lange nach deiner Anmeldung.
                     </p>
                     <DancePairForm token={registration.publicToken} />
                   </div>
 
-                  <p className="text-muted-foreground text-sm">
+                  <div className="border-border border-t pt-5">
+                    <p className="text-muted-foreground text-sm">
+                      Oder umgekehrt: Gib deinen Code weiter. Wer ihn eingibt, ist mit dir als Paar eingetragen.
+                    </p>
+                    <p className="font-display mt-2 text-4xl tracking-[0.15em]">{registration.partnerCode}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-muted-foreground mb-2 text-sm">
+                      Noch nicht angemeldet? Dann schick diesen Einladungslink. Damit geht die Anmeldung
+                      auch ohne Zugangscode – zum Beispiel für jemanden von einer anderen Schule.
+                    </p>
+                    <CopyField value={inviteUrl} label="Einladungslink" />
+                  </div>
+
+                  <p className="text-muted-foreground border-border border-t pt-5 text-sm">
                     Du hast noch niemanden? Dann musst du nichts tun – wir ordnen alle ohne Partner zu.
+                    Oder schau unten, wer noch frei ist.
                   </p>
                 </>
               )}
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {showPartnerList ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UsersIcon className="size-5" aria-hidden="true" />
+                Noch ohne Partner
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground mb-4 text-sm">
+                Diese Angemeldeten haben auch noch keine Tanzpartnerin bzw. keinen Tanzpartner und sind
+                einverstanden, hier zu stehen. Sprecht euch ab – wer sich einig ist, tauscht den Code.
+              </p>
+              <DancePartnerList
+                token={registration.publicToken}
+                listed={registration.showInPartnerList}
+                entries={openPartners.map((entry) => ({ id: entry.id, name: `${entry.firstName} ${entry.lastName}` }))}
+              />
             </CardContent>
           </Card>
         ) : null}
@@ -200,10 +228,6 @@ export default async function DanceRegistrationPage({ params, searchParams }: Pa
               <div>
                 <dt className="text-muted-foreground">Beitrag</dt>
                 <dd>{formatCents(registration.amountCents)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Ich tanze am liebsten</dt>
-                <dd>{DANCE_ROLE_LABEL[registration.role]}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">E-Mail</dt>

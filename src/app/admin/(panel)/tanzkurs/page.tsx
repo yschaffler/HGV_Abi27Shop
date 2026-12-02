@@ -7,9 +7,10 @@ import { StatCard } from '@/components/admin/stat-card';
 import { PaymentStatusBadge } from '@/components/shop/order-status-badge';
 import { toBerlinDateTimeLocal } from '@/lib/berlin-time';
 import { centsToEuroInput, formatCents } from '@/lib/money';
-import { DANCE_ROLE_LABEL } from '@/lib/validation/dance';
 import { DANCE_FILTERS, getDanceStats, listDanceRegistrations, listUnpairedPaid } from '@/server/dance/admin';
 import { countTakenSpots, getDanceSettings } from '@/server/dance/settings';
+
+const DATE_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeZone: 'Europe/Berlin' });
 
 export const metadata: Metadata = { title: 'Tanzkurs', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -66,7 +67,7 @@ export default async function DanceAdminPage({
         <StatCard
           label="Ohne Partner"
           value={String(stats.withoutPartner)}
-          hint={`Führen ${stats.withoutPartnerByRole.LEAD ?? 0} · Folgen ${stats.withoutPartnerByRole.FOLLOW ?? 0} · Egal ${stats.withoutPartnerByRole.ANY ?? 0}`}
+          hint={`${stats.listedWithoutPartner} davon in der Liste für Teilnehmende`}
         />
         <StatCard label="Zahlung offen" value={String(stats.open)} hint={`Beitrag ${formatCents(settings.priceCents)}`} />
       </div>
@@ -101,17 +102,54 @@ export default async function DanceAdminPage({
         </div>
       </section>
 
-      <section className="surface-card space-y-3 rounded-xl p-5">
-        <h2 className="text-lg">Paar von Hand bilden</h2>
-        <p className="text-muted-foreground text-sm">
-          Für alle, die ohne Partner angemeldet sind. Zur Auswahl stehen nur bezahlte Anmeldungen ohne Partner.
-        </p>
-        <DancePairingForm
-          candidates={candidates.map((candidate) => ({
-            id: candidate.id,
-            label: `${candidate.lastName}, ${candidate.firstName} · ${DANCE_ROLE_LABEL[candidate.role]} · ${candidate.registrationNumber}`,
-          }))}
-        />
+      <section className="surface-card space-y-4 rounded-xl p-5">
+        <div>
+          <h2 className="text-lg">Noch ohne Partner ({candidates.length})</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Alle bezahlten Anmeldungen ohne Tanzpartnerin bzw. Tanzpartner. „In Liste“ heißt: Die Person
+            hat zugestimmt, dass andere ohne Partner ihren Namen auf ihrer Anmeldeseite sehen.
+          </p>
+        </div>
+
+        {candidates.length > 0 ? (
+          <div className="border-border overflow-x-auto rounded-lg border">
+            <table className="w-full text-sm">
+              <thead className="text-muted-foreground border-border border-b text-left">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Name</th>
+                  <th className="px-3 py-2 font-medium">Anmeldung</th>
+                  <th className="px-3 py-2 font-medium">Bezahlt am</th>
+                  <th className="px-3 py-2 font-medium">In Liste</th>
+                </tr>
+              </thead>
+              <tbody>
+                {candidates.map((candidate) => (
+                  <tr key={candidate.id} className="border-border border-b last:border-0">
+                    <td className="px-3 py-2">
+                      <Link href={`/admin/tanzkurs/${candidate.id}`} className="hover:underline">
+                        {candidate.lastName}, {candidate.firstName}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2 font-mono">{candidate.registrationNumber}</td>
+                    <td className="px-3 py-2">{candidate.paidAt ? DATE_FORMAT.format(candidate.paidAt) : '—'}</td>
+                    <td className="px-3 py-2">{candidate.showInPartnerList ? 'ja' : 'nein'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+
+        <div className="border-border border-t pt-4">
+          <h3 className="text-base">Paar von Hand bilden</h3>
+          <p className="text-muted-foreground mt-1 mb-3 text-sm">Zur Auswahl stehen nur bezahlte Anmeldungen ohne Partner.</p>
+          <DancePairingForm
+            candidates={candidates.map((candidate) => ({
+              id: candidate.id,
+              label: `${candidate.lastName}, ${candidate.firstName} · ${candidate.registrationNumber}`,
+            }))}
+          />
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -146,7 +184,6 @@ export default async function DanceAdminPage({
               <tr>
                 <th className="px-4 py-3 font-medium">Anmeldung</th>
                 <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Rolle</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Partner/in</th>
               </tr>
@@ -154,7 +191,7 @@ export default async function DanceAdminPage({
             <tbody>
               {registrations.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="text-muted-foreground px-4 py-8 text-center">
+                  <td colSpan={4} className="text-muted-foreground px-4 py-8 text-center">
                     Keine Anmeldungen.
                   </td>
                 </tr>
@@ -171,7 +208,6 @@ export default async function DanceAdminPage({
                         {registration.lastName}, {registration.firstName}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{DANCE_ROLE_LABEL[registration.role]}</td>
                     <td className="px-4 py-3">
                       <PaymentStatusBadge status={registration.paymentStatus} />
                     </td>

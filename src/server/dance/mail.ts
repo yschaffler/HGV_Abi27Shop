@@ -87,6 +87,8 @@ function partnerBlock(registration: NonNullable<Awaited<ReturnType<typeof loadFo
     'Gib deiner Tanzpartnerin oder deinem Tanzpartner diesen Code oder den folgenden Einladungslink. ' +
       'Sobald sie oder er sich damit anmeldet und bezahlt, seid ihr als Paar eingetragen.',
     inviteUrl,
+    'Hat sich deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann kannst du ihren bzw. seinen Code ' +
+      'jederzeit auf deiner Anmeldeseite eintragen. Dort siehst du auch, wer noch ohne Partner ist.',
     'Du hast noch niemanden? Dann musst du nichts tun – wir helfen bei der Zuordnung.',
   ];
   const requested = registration.requestedPartner
@@ -100,7 +102,8 @@ function partnerBlock(registration: NonNullable<Awaited<ReturnType<typeof loadFo
       `<p style="margin:0 0 12px">Dein Partnercode: <strong style="font-size:18px;letter-spacing:0.12em">${escapeHtml(registration.partnerCode)}</strong></p>` +
       paragraph(lines[1] as string) +
       `<p style="margin:0 0 12px;word-break:break-all"><a href="${escapeHtml(inviteUrl)}" style="color:${C.navy}">${escapeHtml(inviteUrl)}</a></p>` +
-      paragraph(lines[3] as string),
+      paragraph(lines[3] as string) +
+      paragraph(lines[4] as string),
     text: [...(requested ? [requested, ''] : []), ...lines].join('\n'),
   };
 }
@@ -221,8 +224,15 @@ export async function sendDancePairedNotice(registrationId: string): Promise<voi
   }
 }
 
-/** Schickt einer Anmeldung, deren E-Mail-Adresse erneut eingegeben wurde, ihren Link. */
-export async function sendDanceLinkReminder(registrationId: string): Promise<void> {
+/**
+ * Schickt einer Anmeldung ihren persönlichen Link – wenn die Adresse bei einer neuen
+ * Anmeldung erneut eingegeben wurde (`duplicate`) oder jemand den Link angefordert hat
+ * (`requested`). Die Mail geht nur an die hinterlegte Adresse.
+ */
+export async function sendDanceLinkReminder(
+  registrationId: string,
+  reason: 'duplicate' | 'requested' = 'duplicate',
+): Promise<void> {
   const registration = await prisma.danceRegistration.findUnique({ where: { id: registrationId } });
   if (!registration) return;
   if (!checkRateLimit(`email:dance:${registration.id}`, RATE_LIMITS.email).allowed) return;
@@ -231,8 +241,11 @@ export async function sendDanceLinkReminder(registrationId: string): Promise<voi
   const pageUrl = appUrl(`/tanzkurs/anmeldung/${registration.publicToken}`);
   const intro = `Hallo ${registration.firstName} ${registration.lastName},`;
   const body =
-    `mit dieser E-Mail-Adresse gibt es schon eine Anmeldung zum ${dance.title}. ` +
-    'Über den folgenden Link kommst du zu ihr – dort kannst du auch eine offene Zahlung abschließen.';
+    reason === 'duplicate'
+      ? `mit dieser E-Mail-Adresse gibt es schon eine Anmeldung zum ${dance.title}. ` +
+        'Über den folgenden Link kommst du zu ihr – dort kannst du auch eine offene Zahlung abschließen.'
+      : `hier ist der Link zu deiner Anmeldung zum ${dance.title}. Dort kannst du den Partnercode deiner ` +
+        'Tanzpartnerin bzw. deines Tanzpartners eintragen, deinen eigenen Code sehen und eine offene Zahlung abschließen.';
 
   const result = await sendMail({
     to: registration.email,

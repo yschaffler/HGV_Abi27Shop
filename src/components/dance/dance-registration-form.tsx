@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { registerDanceAction, type DanceFormState } from '@/app/(shop)/tanzkurs/actions';
 
 const INITIAL: DanceFormState = { status: 'idle' };
@@ -87,40 +86,38 @@ export function DanceRegistrationForm({
         <FieldError message={errors.email} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      {inviteToken ? null : (
         <div>
-          <Label htmlFor="role" className="mb-1.5">Ich tanze am liebsten</Label>
-          <NativeSelect id="role" name="role" defaultValue="ANY" aria-invalid={Boolean(errors.role)}>
-            <option value="ANY">Egal</option>
-            <option value="LEAD">Führen</option>
-            <option value="FOLLOW">Folgen</option>
-          </NativeSelect>
-          <p className="text-muted-foreground mt-1 text-xs">Hilft bei der Zuordnung, falls du noch niemanden hast.</p>
-          <FieldError message={errors.role} />
+          <Label htmlFor="partnerCode" className="mb-1.5">Partnercode (optional)</Label>
+          <Input
+            id="partnerCode"
+            name="partnerCode"
+            maxLength={12}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="z. B. 7F4K92"
+            aria-invalid={Boolean(errors.partnerCode)}
+            className="max-w-48 uppercase placeholder:normal-case"
+          />
+          <p className="text-muted-foreground mt-1 text-xs">
+            Ist deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann den Code von ihr
+            oder ihm eintragen. Sonst leer lassen – das geht auch später noch auf deiner
+            Anmeldeseite.
+          </p>
+          <FieldError message={errors.partnerCode} />
         </div>
+      )}
 
-        {inviteToken ? null : (
-          <div>
-            <Label htmlFor="partnerCode" className="mb-1.5">Partnercode (optional)</Label>
-            <Input
-              id="partnerCode"
-              name="partnerCode"
-              maxLength={12}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              placeholder="z. B. 7F4K92"
-              aria-invalid={Boolean(errors.partnerCode)}
-              className="uppercase placeholder:normal-case"
-            />
-            <p className="text-muted-foreground mt-1 text-xs">
-              Ist deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann den Code von ihr
-              oder ihm eintragen. Sonst einfach leer lassen.
-            </p>
-            <FieldError message={errors.partnerCode} />
-          </div>
-        )}
-      </div>
+      {inviteToken ? null : (
+        <div className="flex items-start gap-3">
+          <Checkbox id="showInPartnerList" name="showInPartnerList" className="mt-0.5" />
+          <Label htmlFor="showInPartnerList" className="text-muted-foreground block text-sm leading-relaxed font-normal">
+            Falls ich noch niemanden habe: Andere Angemeldete ohne Partner dürfen meinen Namen sehen,
+            damit wir uns finden können. (Freiwillig, jederzeit änderbar.)
+          </Label>
+        </div>
+      )}
 
       <div className="border-border rounded-lg border p-4">
         <div className="flex items-start gap-3">

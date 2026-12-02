@@ -5,7 +5,6 @@ import { DanceRegistrationTools } from '@/components/admin/dance-admin';
 import { PaymentStatusBadge } from '@/components/shop/order-status-badge';
 import { formatCents } from '@/lib/money';
 import { idSchema } from '@/lib/validation/admin';
-import { DANCE_ROLE_LABEL } from '@/lib/validation/dance';
 import { prisma } from '@/server/db';
 import { appUrl } from '@/server/env';
 
@@ -22,7 +21,7 @@ export default async function DanceRegistrationAdminPage({ params }: { params: P
   const registration = await prisma.danceRegistration.findUnique({
     where: { id: parsed.data },
     include: {
-      partner: { select: { id: true, firstName: true, lastName: true, registrationNumber: true, role: true } },
+      partner: { select: { id: true, firstName: true, lastName: true, registrationNumber: true } },
       requestedPartner: { select: { id: true, firstName: true, lastName: true, registrationNumber: true } },
       requestedBy: { select: { id: true, firstName: true, lastName: true, registrationNumber: true, paymentStatus: true } },
     },
@@ -53,8 +52,7 @@ export default async function DanceRegistrationAdminPage({ params }: { params: P
                   Gepaart mit{' '}
                   <Link href={`/admin/tanzkurs/${registration.partner.id}`} className="font-semibold underline underline-offset-2">
                     {registration.partner.firstName} {registration.partner.lastName}
-                  </Link>{' '}
-                  ({DANCE_ROLE_LABEL[registration.partner.role]})
+                  </Link>
                   {registration.pairedAt ? ` seit ${DATE_FORMAT.format(registration.pairedAt)}` : ''}
                 </p>
               ) : (
@@ -107,8 +105,8 @@ export default async function DanceRegistrationAdminPage({ params }: { params: P
                 <dd className="break-all">{registration.email}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Rolle</dt>
-                <dd>{DANCE_ROLE_LABEL[registration.role]}</dd>
+                <dt className="text-muted-foreground">In Liste „Noch ohne Partner“</dt>
+                <dd>{registration.showInPartnerList ? 'ja (für andere ohne Partner sichtbar)' : 'nein'}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Beitrag</dt>

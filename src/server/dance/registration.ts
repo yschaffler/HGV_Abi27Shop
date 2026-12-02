@@ -59,11 +59,7 @@ export async function createDanceRegistration(
   }
 
   // Eine Adresse, eine laufende Anmeldung. Abgemeldete oder erstattete zählen nicht.
-  const existing = await prisma.danceRegistration.findFirst({
-    where: { email: input.email, paymentStatus: { in: ['PENDING', 'FAILED', 'PAID'] } },
-    select: { id: true },
-    orderBy: { createdAt: 'desc' },
-  });
+  const existing = await findActiveRegistrationByEmail(input.email);
   if (existing) return { ok: false, code: 'DUPLICATE', existingId: existing.id };
 
   if (!(await hasFreeSpot(settings))) {
@@ -98,7 +94,7 @@ export async function createDanceRegistration(
           firstName: input.firstName,
           lastName: input.lastName,
           email: input.email,
-          role: input.role,
+          showInPartnerList: input.showInPartnerList,
           requestedPartnerId,
           amountCents: settings.priceCents,
         },
@@ -120,9 +116,18 @@ export async function findRegistrationByPublicToken(token: string) {
   return prisma.danceRegistration.findUnique({
     where: { publicToken: token },
     include: {
-      partner: { select: { firstName: true, lastName: true, role: true } },
+      partner: { select: { firstName: true, lastName: true } },
       requestedPartner: { select: { firstName: true, lastName: true } },
     },
+  });
+}
+
+/** Die laufende Anmeldung zu einer E-Mail-Adresse (abgemeldete und erstattete zählen nicht). */
+export async function findActiveRegistrationByEmail(email: string) {
+  return prisma.danceRegistration.findFirst({
+    where: { email, paymentStatus: { in: ['PENDING', 'FAILED', 'PAID'] } },
+    select: { id: true },
+    orderBy: { createdAt: 'desc' },
   });
 }
 

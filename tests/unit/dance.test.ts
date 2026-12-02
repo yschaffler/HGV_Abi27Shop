@@ -15,7 +15,7 @@ describe('Partnercode', () => {
 });
 
 describe('Anmeldeformular', () => {
-  const base = { firstName: 'Lena', lastName: 'Muster', email: 'Lena@Example.de', role: 'FOLLOW', acceptedTerms: true };
+  const base = { firstName: 'Lena', lastName: 'Muster', email: 'Lena@Example.de', showInPartnerList: false, acceptedTerms: true };
 
   it('normalisiert die E-Mail-Adresse und lässt den Code optional', () => {
     const parsed = danceRegistrationSchema.parse({ ...base, partnerCode: '' });
@@ -26,7 +26,9 @@ describe('Anmeldeformular', () => {
     expect(danceRegistrationSchema.safeParse({ ...base, acceptedTerms: false }).success).toBe(false);
   });
 
-  it('kennt keine freie Rolle', () => {
-    expect(danceRegistrationSchema.safeParse({ ...base, role: 'HERR' }).success).toBe(false);
+  it('verlangt eine ausdrückliche Angabe zur Partnerliste', () => {
+    const { showInPartnerList: _omitted, ...withoutListChoice } = base;
+    expect(danceRegistrationSchema.safeParse(withoutListChoice).success).toBe(false);
+    expect(danceRegistrationSchema.safeParse({ ...base, showInPartnerList: 'ja' }).success).toBe(false);
   });
 });

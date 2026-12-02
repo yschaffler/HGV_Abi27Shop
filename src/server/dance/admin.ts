@@ -3,8 +3,7 @@ import { prisma } from '../db';
 import { recordAudit, type AuditActor } from '../audit';
 import { buildCsv, type CsvColumn } from '../export/csv';
 import { buildXlsx, type XlsxColumn } from '../export/xlsx';
-import { DANCE_ROLE_LABEL } from '@/lib/validation/dance';
-import type { DanceRole, PaymentStatus } from '@/generated/prisma/enums';
+import type { PaymentStatus } from '@/generated/prisma/enums';
 
 /**
  * Auswertungen und Eingriffe für den Adminbereich des Tanzkurses.
@@ -41,30 +40,18 @@ export async function listDanceRegistrations(filter: DanceFilter, search?: strin
 }
 
 export async function getDanceStats() {
-  const [paid, open, paired, roles, missingMails] = await Promise.all([
+  const [paid, open, paired, withoutPartner, listed, missingMails] = await Promise.all([
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID' } }),
     prisma.danceRegistration.count({
       where: { paymentStatus: { in: ['PENDING', 'FAILED'] }, stripeCheckoutSessionId: { not: null } },
     }),
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: { not: null } } }),
-    prisma.danceRegistration.groupBy({
-      by: ['role'],
-      where: { paymentStatus: 'PAID', partnerId: null },
-      _count: { _all: true },
-    }),
+    prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: null } }),
+    prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: null, showInPartnerList: true } }),
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', confirmationEmailSentAt: null } }),
   ]);
 
-  const withoutPartner = Object.fromEntries(roles.map((row) => [row.role, row._count._all])) as Partial<Record<DanceRole, number>>;
-
-  return {
-    paid,
-    open,
-    pairs: Math.floor(paired / 2),
-    withoutPartner: (withoutPartner.LEAD ?? 0) + (withoutPartner.FOLLOW ?? 0) + (withoutPartner.ANY ?? 0),
-    withoutPartnerByRole: withoutPartner,
-    missingMails,
-  };
+  return { paid, open, pairs: Math.floor(paired / 2), withoutPartner, listedWithoutPartner: listed, missingMails };
 }
 
 /** Bezahlte Anmeldungen ohne Partner – die Auswahl für die manuelle Paarbildung. */
@@ -72,7 +59,7 @@ export async function listUnpairedPaid() {
   return prisma.danceRegistration.findMany({
     where: { paymentStatus: 'PAID', partnerId: null },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    select: { id: true, firstName: true, lastName: true, role: true, registrationNumber: true },
+    select: { id: true, firstName: true, lastName: true, registrationNumber: true, showInPartnerList: true, paidAt: true },
   });
 }
 
@@ -125,7 +112,6 @@ type PairRow = {
   pair: string;
   lastName: string;
   firstName: string;
-  role: string;
   partner: string;
   registrationNumber: string;
 };
@@ -138,7 +124,7 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
   const paid = await prisma.danceRegistration.findMany({
     where: { paymentStatus: 'PAID' },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    select: { id: true, firstName: true, lastName: true, role: true, registrationNumber: true, partnerId: true },
+    select: { id: true, firstName: true, lastName: true, registrationNumber: true, partnerId: true },
   });
 
   const byId = new Map(paid.map((registration) => [registration.id, registration]));
@@ -161,7 +147,6 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
         pair: String(pairNumber),
         lastName: self.lastName,
         firstName: self.firstName,
-        role: DANCE_ROLE_LABEL[self.role],
         partner: `${other.firstName} ${other.lastName}`,
         registrationNumber: self.registrationNumber,
       });
@@ -174,7 +159,6 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
       pair: 'ohne',
       lastName: registration.lastName,
       firstName: registration.firstName,
-      role: DANCE_ROLE_LABEL[registration.role],
       partner: '',
       registrationNumber: registration.registrationNumber,
     });
@@ -184,7 +168,6 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
     { header: 'Paar', width: 8, value: (row) => row.pair },
     { header: 'Nachname', width: 22, value: (row) => row.lastName },
     { header: 'Vorname', width: 18, value: (row) => row.firstName },
-    { header: 'Rolle', width: 10, value: (row) => row.role },
     { header: 'Partner/in', width: 28, value: (row) => row.partner },
     { header: 'Anmeldung', width: 14, value: (row) => row.registrationNumber },
   ];

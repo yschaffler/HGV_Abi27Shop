@@ -471,12 +471,6 @@ model DanceSettings {
 }
 
 /// Wunsch für die Paarbildung. Bewusst die Rolle beim Tanzen, nicht das Geschlecht.
-enum DanceRole {
-  LEAD
-  FOLLOW
-  ANY
-}
-
 model DanceRegistration {
   id                 String @id @default(cuid())
   /// Menschenlesbare Referenz, z. B. TK-7F4K92. Dient NICHT als Zugriffsschutz.
@@ -488,10 +482,13 @@ model DanceRegistration {
   /// Kurzer Code zum Eintippen. Wird erst nach der Zahlung angezeigt.
   partnerCode        String @unique @db.VarChar(12)
 
-  firstName String    @db.VarChar(80)
-  lastName  String    @db.VarChar(80)
-  email     String    @db.VarChar(180)
-  role      DanceRole @default(ANY)
+  firstName String @db.VarChar(80)
+  lastName  String @db.VarChar(80)
+  email     String @db.VarChar(180)
+
+  /// Freiwillig: Solange die Person bezahlt und noch ohne Partner ist, sehen andere
+  /// Angemeldete ohne Partner ihren Namen auf ihrer Anmeldeseite. Standard: aus.
+  showInPartnerList Boolean @default(false)
 
   /// Bei der Anmeldung gewünschter Partner (per Code oder Einladung). Gepaart wird erst,
   /// wenn diese Anmeldung bezahlt ist – und nur, wenn beide dann noch frei sind.

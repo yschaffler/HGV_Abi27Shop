@@ -287,8 +287,16 @@ geprueft, und ein Rate Limit von 5 Versuchen je IP in 10 Minuten begrenzt den Mi
 * **Doppelte Anmeldungen.** Gibt es zur E-Mail-Adresse schon eine laufende Anmeldung, bekommt
   nur die Adresse selbst den Link per Mail. Die Antwort im Browser verrät nicht, in welchem
   Zustand die Anmeldung ist.
-* **Datensparsamkeit.** Vorname, Nachname, E-Mail und die Rolle beim Tanzen (führen/folgen/
-  egal), kein Geschlecht. Die Paarliste für die Tanzschule enthält keine E-Mail-Adressen.
+* **Liste „noch ohne Partner“.** Nur mit Zustimmung (Häkchen bei der Anmeldung oder Knopf
+  auf der Anmeldeseite, Standard aus, jederzeit widerrufbar). Sehen kann sie nur, wer selbst
+  bezahlt hat und noch frei ist – serverseitig geprüft über den Token der eigenen Anmeldung.
+  Gezeigt werden nur Vor- und Nachname, nie E-Mail oder Partnercode; gepaart wird weiterhin
+  nur über den Code. Gepaarte, abgemeldete und erstattete Anmeldungen fallen automatisch raus.
+* **Link anfordern.** „Schon angemeldet?“ auf `/tanzkurs` schickt den persönlichen Link nur an
+  die hinterlegte Adresse und antwortet immer gleich (keine Auskunft, ob es eine Anmeldung
+  gibt); gedrosselt je IP und je Anmeldung.
+* **Datensparsamkeit.** Vorname, Nachname und E-Mail, keine Rolle, kein Geschlecht. Die
+  Paarliste für die Tanzschule enthält keine E-Mail-Adressen.
 
 ## 11. Race Conditions
 

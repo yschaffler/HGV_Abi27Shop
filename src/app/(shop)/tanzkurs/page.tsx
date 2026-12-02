@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { CalendarClockIcon, HeartHandshakeIcon, LinkIcon, UserRoundCheckIcon, UsersIcon } from 'lucide-react';
+import { DanceLinkRequestForm } from '@/components/dance/dance-link-request-form';
 import { DancePreviewBanner } from '@/components/dance/dance-preview-banner';
 import { DanceRegistrationForm } from '@/components/dance/dance-registration-form';
 import { Markdown } from '@/components/markdown';
@@ -30,12 +31,12 @@ const STEPS = [
   {
     icon: HeartHandshakeIcon,
     title: 'Paar steht',
-    text: 'Meldet sich die andere Person damit an, seid ihr automatisch als Paar eingetragen.',
+    text: 'Meldet sich die andere Person damit an, seid ihr automatisch als Paar eingetragen. Ist sie schon angemeldet, tragt ihr den Code einfach später auf eurer Anmeldeseite ein.',
   },
   {
     icon: UsersIcon,
     title: 'Noch niemanden?',
-    text: 'Melde dich trotzdem an. Wer noch keinen Partner hat, wird von uns zugeordnet.',
+    text: 'Melde dich trotzdem an. Auf deiner Anmeldeseite siehst du, wer auch noch frei ist – und wer am Ende übrig bleibt, wird von uns zugeordnet.',
   },
 ];
 
@@ -125,7 +126,7 @@ export default async function DanceCoursePage() {
           </ol>
         </div>
 
-        <aside id="anmelden" className="h-fit scroll-mt-20 lg:sticky lg:top-20">
+        <aside id="anmelden" className="h-fit scroll-mt-20 space-y-5 lg:sticky lg:top-20">
           <Card>
             <CardContent>
               <h2 className="text-xl">Jetzt anmelden</h2>
@@ -154,6 +155,16 @@ export default async function DanceCoursePage() {
                   <DanceRegistrationForm priceLabel={priceLabel} terms={settings.terms} disabled={false} />
                 )}
               </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent>
+              <h2 className="text-lg">Schon angemeldet?</h2>
+              <p className="text-muted-foreground mt-1 mb-4 text-sm">
+                Partnercode nachtragen, sehen, wer noch frei ist, oder eine offene Zahlung abschließen:
+                Wir schicken dir den Link zu deiner Anmeldung.
+              </p>
+              <DanceLinkRequestForm />
             </CardContent>
           </Card>
         </aside>

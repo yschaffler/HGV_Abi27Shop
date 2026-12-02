@@ -6,14 +6,6 @@ import { emailSchema, nameSchema } from './order';
  * Wünsche – niemals einen Preis. Der kommt beim Anlegen aus den Einstellungen.
  */
 
-export const DANCE_ROLES = ['LEAD', 'FOLLOW', 'ANY'] as const;
-
-export const DANCE_ROLE_LABEL: Record<(typeof DANCE_ROLES)[number], string> = {
-  LEAD: 'Führen',
-  FOLLOW: 'Folgen',
-  ANY: 'Egal',
-};
-
 /**
  * Partnercodes werden abgetippt, oft vom Handy eines anderen. Deshalb großzügig beim
  * Lesen: Kleinbuchstaben, Leerzeichen und Bindestriche sind egal, und die im Alphabet
@@ -37,7 +29,8 @@ export const danceRegistrationSchema = z.object({
   firstName: nameSchema,
   lastName: nameSchema,
   email: emailSchema,
-  role: z.enum(DANCE_ROLES, { error: 'Bitte auswählen' }),
+  /** Freiwillig in der Liste "noch ohne Partner" erscheinen. */
+  showInPartnerList: z.boolean(),
   /** Leer = noch ohne Partnerin oder Partner. */
   partnerCode: z.union([z.literal(''), partnerCodeSchema]).optional(),
   acceptedTerms: z.literal(true, { error: 'Bitte bestätigen' }),
