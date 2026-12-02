@@ -42,6 +42,8 @@ process.env['DATABASE_URL'] = testDatabaseUrl;
  * Bei Testdatenmengen ist DELETE ohnehin schnell genug.
  */
 const TABLES = [
+  'dance_registrations',
+  'dance_settings',
   'audit_logs',
   'stripe_webhook_events',
   'order_items',
@@ -67,6 +69,8 @@ beforeAll(() => {
 beforeEach(async () => {
   const { prisma } = await import('@/server/db');
 
+  // Paare zeigen gegenseitig aufeinander – erst die Verweise lösen, dann löschen.
+  await prisma.$executeRawUnsafe('UPDATE `dance_registrations` SET `partnerId` = NULL, `requestedPartnerId` = NULL');
   for (const table of TABLES) {
     await prisma.$executeRawUnsafe(`DELETE FROM \`${table}\``);
   }

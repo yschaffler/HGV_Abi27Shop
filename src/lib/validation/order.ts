@@ -16,14 +16,14 @@ export const ORDER_LIMITS = {
  * Apostroph. Keine Steuerzeichen, keine Ziffern, kein <, >, & – damit landet nichts
  * Ueberraschendes in Mails oder Exporten.
  */
-const nameSchema = z
+export const nameSchema = z
   .string()
   .trim()
   .min(1, 'Bitte ausfüllen')
   .max(80, 'Zu lang')
   .regex(/^[\p{L}][\p{L}\p{M}\s'’-]*$/u, 'Bitte nur Buchstaben, Leerzeichen und Bindestriche');
 
-const emailSchema = z
+export const emailSchema = z
   .email('Bitte eine gültige E-Mail-Adresse angeben')
   .trim()
   .max(180, 'Zu lang')

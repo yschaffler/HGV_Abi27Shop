@@ -28,6 +28,20 @@ export function createOrderNumber(prefix = 'ABI'): string {
   return `${prefix}-${suffix}`;
 }
 
+/**
+ * Kurzer Partnercode für den Tanzkurs, z. B. 7F4K92. Wird bewusst weitergegeben (an die
+ * Tanzpartnerin oder den Tanzpartner) und ist deshalb KEIN Zugang zur Anmeldung selbst –
+ * er erlaubt nur, sich mit dieser Person zu paaren. Rund 30 Bit; das Durchprobieren
+ * bremst ein Rate Limit.
+ */
+export function createPartnerCode(): string {
+  let code = '';
+  for (let i = 0; i < ORDER_NUMBER_LENGTH; i += 1) {
+    code += ORDER_NUMBER_ALPHABET[randomInt(0, ORDER_NUMBER_ALPHABET.length)];
+  }
+  return code;
+}
+
 /** 256 Bit Zufall, base64url – der alleinige Schlüssel für /bestellung/<token>. */
 export function createPublicToken(): string {
   return randomBytes(32).toString('base64url');

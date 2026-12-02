@@ -20,11 +20,12 @@ function SubmitButton() {
   );
 }
 
-export function AccessCodeForm({ hint }: { hint: string | null }) {
+export function AccessCodeForm({ hint, returnTo = '/' }: { hint: string | null; returnTo?: string }) {
   const [state, formAction] = useActionState(submitAccessCodeAction, INITIAL_STATE);
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="weiter" value={returnTo} />
       <div>
         <Label htmlFor="code" className="text-creme-300/80 mb-2">
           <LockKeyholeIcon className="size-3.5" aria-hidden="true" />

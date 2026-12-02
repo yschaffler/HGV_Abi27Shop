@@ -1,5 +1,5 @@
 import { prisma } from '@/server/db';
-import { createOrderNumber, createPublicToken } from '@/server/crypto/tokens';
+import { createOrderNumber, createPartnerCode, createPublicToken } from '@/server/crypto/tokens';
 import { hashPassword } from '@/server/auth/password';
 import { SETTINGS_ID } from '@/server/settings';
 import type { Role } from '@/generated/prisma/enums';
@@ -112,6 +112,39 @@ export async function createUser(role: Role, email = `${role.toLowerCase()}@exam
       role,
       passwordHash: await hashPassword('EinSicheresPasswort123'),
       totpConfirmedAt: new Date(),
+    },
+  });
+}
+
+export async function createDanceRegistration(
+  overrides: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+    paymentStatus?: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
+    amountCents?: number;
+    role?: 'LEAD' | 'FOLLOW' | 'ANY';
+    requestedPartnerId?: string | null;
+    sessionId?: string | null;
+  } = {},
+) {
+  const suffix = Math.random().toString(36).slice(2, 8);
+  const paid = overrides.paymentStatus === 'PAID';
+  return prisma.danceRegistration.create({
+    data: {
+      registrationNumber: createOrderNumber('TK'),
+      publicToken: createPublicToken(),
+      inviteToken: createPublicToken(),
+      partnerCode: createPartnerCode(),
+      firstName: overrides.firstName ?? 'Lena',
+      lastName: overrides.lastName ?? `Muster${suffix}`,
+      email: overrides.email ?? `tanz-${suffix}@example.de`,
+      role: overrides.role ?? 'ANY',
+      amountCents: overrides.amountCents ?? 2000,
+      paymentStatus: overrides.paymentStatus ?? 'PENDING',
+      paidAt: paid ? new Date() : null,
+      requestedPartnerId: overrides.requestedPartnerId ?? null,
+      stripeCheckoutSessionId: overrides.sessionId === undefined ? `cs_test_dance_${suffix}` : overrides.sessionId,
     },
   });
 }

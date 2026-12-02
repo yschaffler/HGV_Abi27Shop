@@ -3,6 +3,12 @@ import type Stripe from 'stripe';
 import { prisma } from '../db';
 import { logger } from '../logger';
 import { sendOrderConfirmation, type ConfirmationResult } from '../mail/order-confirmation';
+import {
+  applyPaidDanceSession,
+  isDanceSession,
+  markDanceRefunded,
+  markDanceSessionFailed,
+} from '../dance/payment';
 
 /**
  * Verarbeitung der Stripe-Webhooks.
@@ -98,16 +104,23 @@ async function dispatch(event: Stripe.Event): Promise<WebhookProcessResult> {
       if (session.payment_status !== 'paid') {
         return { status: 'ignored', detail: `payment_status=${session.payment_status}, warte auf Zahlungseingang` };
       }
+      // Weiche: Tanzkurs-Zahlungen haben eigene Anmeldungen statt Bestellungen. Die
+      // Shop-Verarbeitung darunter bleibt davon unberührt.
+      if (isDanceSession(session)) return applyPaidDanceSession(session);
       return applyPaidCheckoutSession(session);
     }
 
     case 'checkout.session.async_payment_failed': {
       const session = event.data.object;
+      if (isDanceSession(session)) return markDanceSessionFailed(session);
       return setFailed(orderIdFromSession(session), 'Zahlung fehlgeschlagen');
     }
 
     case 'checkout.session.expired': {
       const session = event.data.object;
+      // Eine abgelaufene Tanzkurs-Session ändert nichts: Die Anmeldung bleibt offen und
+      // kann nachbezahlt werden. Ihren Platz gibt sie nach 35 Minuten von selbst frei.
+      if (isDanceSession(session)) return { status: 'ignored', detail: 'Tanzkurs-Session abgelaufen, Anmeldung bleibt offen' };
       return setCancelled(orderIdFromSession(session));
     }
 
@@ -254,7 +267,9 @@ async function markRefunded(charge: Stripe.Charge): Promise<WebhookProcessResult
     data: { paymentStatus: 'REFUNDED' },
   });
 
-  return updated.count > 0
-    ? { status: 'processed', detail: 'Erstattung -> REFUNDED' }
-    : { status: 'ignored', detail: 'Keine passende bezahlte Bestellung' };
+  if (updated.count > 0) return { status: 'processed', detail: 'Erstattung -> REFUNDED' };
+
+  // Keine Bestellung – vielleicht eine Tanzkurs-Anmeldung.
+  const dance = await markDanceRefunded(paymentIntentId);
+  return dance ?? { status: 'ignored', detail: 'Keine passende bezahlte Bestellung' };
 }

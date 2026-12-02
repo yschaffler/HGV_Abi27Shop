@@ -3,6 +3,7 @@
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { parseBerlinDateTime } from '@/lib/berlin-time';
 import { formatCents, parseEuroInput } from '@/lib/money';
 import {
   FULFILLMENT_STATUSES,
@@ -75,39 +76,6 @@ function firstIssueMessage(error: z.ZodError): string {
 function checkbox(formData: FormData, name: string): boolean {
   const value = formData.get(name);
   return value === 'on' || value === 'true';
-}
-
-/** "2026-09-20T12:00" im Browser ist lokale Zeit; ohne Zeitzone wäre die Auslegung Zufall. */
-function parseBerlinDateTime(value: string | undefined): Date | null {
-  if (!value) return null;
-
-  // Europe/Berlin ist je nach Datum UTC+1 oder UTC+2. Der Versatz wird für genau diesen
-  // Zeitpunkt bestimmt, statt eine feste Stunde anzunehmen.
-  const naive = new Date(`${value}:00Z`);
-  if (Number.isNaN(naive.getTime())) return null;
-
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Europe/Berlin',
-    hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-  });
-
-  const parts = Object.fromEntries(
-    formatter.formatToParts(naive).filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]),
-  ) as Record<string, string>;
-
-  const asBerlin = Date.UTC(
-    Number(parts['year']),
-    Number(parts['month']) - 1,
-    Number(parts['day']),
-    Number(parts['hour'] === '24' ? '0' : parts['hour']),
-    Number(parts['minute']),
-    Number(parts['second']),
-  );
-
-  const offsetMs = asBerlin - naive.getTime();
-  return new Date(naive.getTime() - offsetMs);
 }
 
 // ---------------------------------------------------------------------------

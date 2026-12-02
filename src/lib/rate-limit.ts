@@ -92,6 +92,13 @@ export const RATE_LIMITS = {
   accessCode: { limit: 10, windowMs: 10 * 60 * 1000 },
   /** Rundmails. Eng: Jede erreicht den gesamten Jahrgang. */
   broadcast: { limit: 5, windowMs: 60 * 60 * 1000 },
+  /** Tanzkurs-Anmeldungen je IP. */
+  danceRegistration: { limit: 8, windowMs: 10 * 60 * 1000 },
+  /**
+   * Eingabe eines Partnercodes je IP. Eng: Ein Code hat nur rund 30 Bit, das Rate Limit
+   * ist der eigentliche Schutz gegen Durchprobieren.
+   */
+  dancePartnerCode: { limit: 10, windowMs: 10 * 60 * 1000 },
   /** Exporte – erzeugen Last auf der Datenbank. */
   export: { limit: 30, windowMs: 10 * 60 * 1000 },
 } as const satisfies Record<string, RateLimitRule>;

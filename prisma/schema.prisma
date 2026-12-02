@@ -441,3 +441,87 @@ model BroadcastDelivery {
   @@unique([broadcastId, orderId])
   @@map("broadcast_deliveries")
 }
+
+// ---------------------------------------------------------------------------
+// Tanzkurs
+//
+// Bewusst eigene Tabellen statt Bestellungen mit einem "Tanzkurs-Produkt": Sonst tauchte
+// der Tanzkurs in Sammelbestellung, Export, Statistik und Ausgabe der Hoodies auf. Die
+// Zahlung läuft trotzdem über denselben Stripe-Weg (Webhook-Weiche über metadata.kind).
+// ---------------------------------------------------------------------------
+
+/// Einstellungen des Tanzkurses. Genau eine Zeile (id = 1), wie bei Settings.
+model DanceSettings {
+  id                  Int       @id @default(1)
+  /// Solange false, sehen nur angemeldete Admins die Tanzkurs-Seiten. Serverseitig geprüft.
+  published           Boolean   @default(false)
+  title               String    @default("Tanzkurs") @db.VarChar(120)
+  /// Infotext auf der Anmeldeseite (Markdown).
+  description         String?   @db.Text
+  priceCents          Int       @default(2000)
+  registrationStartAt DateTime?
+  registrationEndAt   DateTime?
+  /// Höchstzahl bezahlter Anmeldungen. null = unbegrenzt.
+  maxParticipants     Int?
+  /// Teilnahme- und Rücktrittsbedingungen, müssen bei der Anmeldung bestätigt werden.
+  terms               String?   @db.Text
+  updatedAt           DateTime  @updatedAt
+
+  @@map("dance_settings")
+}
+
+/// Wunsch für die Paarbildung. Bewusst die Rolle beim Tanzen, nicht das Geschlecht.
+enum DanceRole {
+  LEAD
+  FOLLOW
+  ANY
+}
+
+model DanceRegistration {
+  id                 String @id @default(cuid())
+  /// Menschenlesbare Referenz, z. B. TK-7F4K92. Dient NICHT als Zugriffsschutz.
+  registrationNumber String @unique @db.VarChar(20)
+  /// 256-Bit-Zufallstoken, alleiniger Schlüssel für /tanzkurs/anmeldung/<token>.
+  publicToken        String @unique @db.VarChar(64)
+  /// 256-Bit-Zufallstoken für den Einladungslink an die Tanzpartnerin bzw. den Tanzpartner.
+  inviteToken        String @unique @db.VarChar(64)
+  /// Kurzer Code zum Eintippen. Wird erst nach der Zahlung angezeigt.
+  partnerCode        String @unique @db.VarChar(12)
+
+  firstName String    @db.VarChar(80)
+  lastName  String    @db.VarChar(80)
+  email     String    @db.VarChar(180)
+  role      DanceRole @default(ANY)
+
+  /// Bei der Anmeldung gewünschter Partner (per Code oder Einladung). Gepaart wird erst,
+  /// wenn diese Anmeldung bezahlt ist – und nur, wenn beide dann noch frei sind.
+  requestedPartnerId String?
+
+  /// Gegenseitig gesetzt: A.partnerId = B.id und B.partnerId = A.id. @unique verhindert,
+  /// dass zwei Anmeldungen gleichzeitig auf dieselbe Person zeigen.
+  partnerId String?   @unique
+  pairedAt  DateTime?
+
+  /// Preis-Snapshot bei der Anmeldung. Stripe muss genau diesen Betrag melden.
+  amountCents             Int
+  paymentStatus           PaymentStatus @default(PENDING)
+  paidAt                  DateTime?
+  stripeCheckoutSessionId String?       @unique
+  stripePaymentIntentId   String?       @unique
+  paymentAttempts         Int           @default(1)
+  confirmationEmailSentAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  partner          DanceRegistration?  @relation("DancePartner", fields: [partnerId], references: [id], onDelete: SetNull)
+  partnerOf        DanceRegistration?  @relation("DancePartner")
+  requestedPartner DanceRegistration?  @relation("DanceRequestedPartner", fields: [requestedPartnerId], references: [id], onDelete: SetNull)
+  requestedBy      DanceRegistration[] @relation("DanceRequestedPartner")
+
+  @@index([paymentStatus, createdAt])
+  @@index([lastName, firstName])
+  @@index([email])
+  @@index([requestedPartnerId])
+  @@map("dance_registrations")
+}

@@ -1,9 +1,10 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { prisma } from '../db';
-import { appUrl, env } from '../env';
+import { appUrl } from '../env';
 import { logger } from '../logger';
 import { stripe } from './client';
+import { paymentMethodTypes } from './payment-methods';
 import { applyPaidCheckoutSession } from './webhook';
 import type { PricedCart } from '../shop/pricing';
 
@@ -31,15 +32,6 @@ export type ResumeResult =
   | { ok: true; url: string }
   | { ok: false; code: 'NOT_PENDING' | 'ALREADY_PAID' | 'NO_ITEMS' | 'STRIPE'; message: string };
 
-function paymentMethodTypes(): Stripe.Checkout.SessionCreateParams.PaymentMethodType[] | undefined {
-  const configured = env().STRIPE_PAYMENT_METHOD_TYPES?.trim();
-  if (!configured) return undefined;
-
-  return configured
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean) as Stripe.Checkout.SessionCreateParams.PaymentMethodType[];
-}
 
 type LineSnapshot = {
   productName: string;

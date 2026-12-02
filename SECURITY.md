@@ -262,6 +262,34 @@ Katalog. Damit passt der Betrag weiterhin zu `totalCents` und der Abgleich im We
 auf, auch wenn sich der Preis zwischenzeitlich geaendert hat. Der Bestellzeitraum wird erneut
 geprueft, und ein Rate Limit von 5 Versuchen je IP in 10 Minuten begrenzt den Missbrauch.
 
+## 10d. Tanzkurs
+
+* **Sichtbarkeit serverseitig.** Solange `dance_settings.published` aus ist, antworten alle
+  Tanzkurs-Seiten (auch Einladungs- und Anmeldelinks) für Nicht-Admins mit 404, und jede
+  Server Action lehnt ab. Entschieden wird über die Session, nicht über einen fehlenden Link.
+* **Zugang.** `/tanzkurs` liegt hinter dem Zugangscode. Ausnahmen mit eigenem 256-Bit-Token:
+  `/tanzkurs/anmeldung/<token>` (persönliche Seite) und `/tanzkurs/einladung/<token>`
+  (Einladung, auch für Externe). Der Einladungslink führt nur zur Anmeldung, nicht in den Shop.
+* **Partnercode.** Sechs Zeichen, rund 30 Bit – kein Zugang zu einer Anmeldung, nur die
+  Möglichkeit, sich mit dieser Person zu paaren. Er wird erst nach der Zahlung angezeigt,
+  unbezahlte Anmeldungen sind über ihn nicht auffindbar. Eingaben sind auf 10 je IP in
+  10 Minuten begrenzt.
+* **Einwilligung.** Gepaart wird nur, wer seinen Code oder Link selbst weitergegeben hat,
+  oder durch einen Admin. Beide Seiten müssen bezahlt haben. Auflösen kann nur ein Admin.
+* **Zahlung.** Preis-Snapshot bei der Anmeldung, nie aus dem Browser. Webhook-Weiche über
+  `metadata.kind = "dance"` – die Metadaten setzt nur dieser Server, das Event ist signiert.
+  Dieselben Prüfungen wie im Shop: Session-ID, Betrag, Währung, bedingte Statuswechsel. Eine
+  nach Zahlung abgemeldete Anmeldung wird durch ein spätes Event nicht wieder „bezahlt“.
+* **Nebenläufigkeit.** Paare sind gegenseitige Verweise mit eindeutigem `partnerId`; beide
+  Seiten werden bedingt in einer Transaktion geschrieben. Gleichzeitige Versuche auf dieselbe
+  Person enden an der Unique-Bedingung oder als Deadlock und werden als Konflikt gemeldet –
+  ein Test prüft das mit fünf parallelen Versuchen.
+* **Doppelte Anmeldungen.** Gibt es zur E-Mail-Adresse schon eine laufende Anmeldung, bekommt
+  nur die Adresse selbst den Link per Mail. Die Antwort im Browser verrät nicht, in welchem
+  Zustand die Anmeldung ist.
+* **Datensparsamkeit.** Vorname, Nachname, E-Mail und die Rolle beim Tanzen (führen/folgen/
+  egal), kein Geschlecht. Die Paarliste für die Tanzschule enthält keine E-Mail-Adressen.
+
 ## 11. Race Conditions
 
 Nirgends Lesen-Prüfen-Schreiben, überall bedingte Updates:

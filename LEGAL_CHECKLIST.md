@@ -118,6 +118,17 @@ Bestellung.
 - [ ] Steht in der Datenschutzerklärung, dass die E-Mail-Adresse auch für Nachrichten zur
       Abholung verwendet wird?
 
+## 5c. Tanzkurs
+
+- [ ] Wer ist Vertragspartner der Teilnehmenden – der Förderverein, die Stufe oder die
+      Tanzschule? Fließt das Geld über das Stripe-Konto des Fördervereins an die Tanzschule?
+- [ ] Datenschutzerklärung um den Tanzkurs ergänzen: Name, E-Mail, Rolle beim Tanzen,
+      Paarzuordnung, Weitergabe der Paarliste (ohne E-Mail) an die Tanzschule, Speicherdauer.
+- [ ] Externe Partnerinnen und Partner können minderjährig sein (siehe Punkt 3).
+- [ ] Teilnahmebedingungen im Adminbereich ausfüllen: Was passiert mit dem Beitrag bei einer
+      Absage? Gibt es ein Widerrufsrecht (Dienstleistung zu einem festen Termin)?
+      **Nicht pauschal annehmen, dass keins besteht – prüfen lassen.**
+
 ## 6. Verbraucherinformationen und Bestellprozess
 
 - [ ] Preise inklusive Mehrwertsteuer angegeben?

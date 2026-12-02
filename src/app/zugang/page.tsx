@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AccessCodeForm } from '@/components/shop/access-code-form';
+import { safeReturnPath } from '@/lib/validation/access';
 import { readAccessState } from '@/server/shop/access';
 import { getSettings } from '@/server/settings';
 
@@ -13,11 +14,16 @@ const LEGAL_LINKS = [
   { href: '/rechtliches/datenschutz', label: 'Datenschutz' },
 ];
 
-export default async function AccessPage() {
-  const [access, settings] = await Promise.all([readAccessState(), getSettings()]);
+export default async function AccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [access, settings, query] = await Promise.all([readAccessState(), getSettings(), searchParams]);
+  const returnTo = safeReturnPath(query['weiter']);
 
   // Kein Code gesetzt oder schon freigeschaltet: Diese Seite hat dann keinen Zweck.
-  if (!access.required || access.unlocked) redirect('/');
+  if (!access.required || access.unlocked) redirect(returnTo);
 
   return (
     <div className="bg-night flex min-h-dvh flex-col">
@@ -41,7 +47,7 @@ export default async function AccessPage() {
           </p>
 
           <div className="mt-8">
-            <AccessCodeForm hint={access.hint} />
+            <AccessCodeForm hint={access.hint} returnTo={returnTo} />
           </div>
 
           <nav className="text-creme-300/45 mt-10 flex justify-center gap-5 text-xs">

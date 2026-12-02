@@ -23,3 +23,14 @@ export const newAccessCodeSchema = z
 
 /** Freitexthinweis auf der Zugangsseite, z. B. wo der Code zu finden ist. */
 export const accessHintSchema = z.string().trim().max(200, 'Hoechstens 200 Zeichen');
+
+/**
+ * Wohin es nach dem Freischalten weitergeht. Feste Liste statt freier Pfade: Ein frei
+ * wählbares Ziel wäre ein offener Redirect, mit dem sich Besucher woandershin leiten ließen.
+ */
+const RETURN_PATHS = ['/', '/tanzkurs'] as const;
+export type ReturnPath = (typeof RETURN_PATHS)[number];
+
+export function safeReturnPath(value: unknown): ReturnPath {
+  return RETURN_PATHS.find((path) => path === value) ?? '/';
+}

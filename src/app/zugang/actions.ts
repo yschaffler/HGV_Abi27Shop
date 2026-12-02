@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { assertSameOrigin, clientIp } from '@/server/request-context';
 import { logUnexpected } from '@/server/logger';
 import { readAccessState, unlockWithCode } from '@/server/shop/access';
-import { accessCodeSchema } from '@/lib/validation/access';
+import { accessCodeSchema, safeReturnPath } from '@/lib/validation/access';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 export type AccessFormState = { status: 'idle' | 'error'; message?: string };
@@ -33,6 +33,7 @@ export async function submitAccessCodeAction(
     };
   }
 
+  const returnTo = safeReturnPath(formData.get('weiter'));
   const parsed = accessCodeSchema.safeParse(formData.get('code'));
   if (!parsed.success) {
     return { status: 'error', message: 'Der Code stimmt nicht.' };
@@ -40,7 +41,7 @@ export async function submitAccessCodeAction(
 
   try {
     const state = await readAccessState();
-    if (!state.required) redirect('/');
+    if (!state.required) redirect(returnTo);
 
     const unlocked = await unlockWithCode(parsed.data);
     if (!unlocked) {
@@ -57,5 +58,5 @@ export async function submitAccessCodeAction(
     return { status: 'error', message: `Das hat nicht geklappt. (Kennung ${errorId})` };
   }
 
-  redirect('/');
+  redirect(returnTo);
 }

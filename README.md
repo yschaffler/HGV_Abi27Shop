@@ -27,6 +27,7 @@ Ausgelegt auf etwa 160–300 Bestellungen. Das läuft in einem einzigen Containe
 - [E-Mail einrichten](#e-mail-einrichten)
 - [Admin anlegen](#admin-anlegen)
 - [Ausgabe am iPad](#ausgabe-am-ipad)
+- [Tanzkurs](#tanzkurs)
 - [Tests](#tests)
 - [Deployment](#deployment)
 - [Fehlersuche](#fehlersuche)
@@ -453,6 +454,47 @@ An der Ausgabetheke geht es bewusst nur nach vorne: Dort steht eine Schlange, un
 soll versehentlich eine Ausgabe zuruecknehmen. Die Korrektur sitzt unter
 *Admin → Bestellungen → [Bestellung]*: je Position und fuer die ganze Bestellung, jeweils in
 beide Richtungen. Jede Aenderung landet mit Zeitpunkt und Konto im Protokoll.
+
+## Tanzkurs
+
+Anmeldung, Zahlung und Paarbildung für den Abiball-Tanzkurs, unter `/tanzkurs`. Eigene
+Tabellen (`dance_settings`, `dance_registrations`), damit nichts davon in Sammelbestellung,
+Export oder Ausgabe der Hoodies auftaucht. Bezahlt wird über dasselbe Stripe-Konto und
+denselben Webhook.
+
+**Solange er nicht freigeschaltet ist, sehen ihn nur angemeldete Admins.** Alle anderen
+bekommen „Seite nicht gefunden“, auch über Einladungslinks. Admins sehen einen
+Vorschau-Hinweis. Zahlungen sind dabei aber echt: Wer in der Vorschau testet, zahlt
+wirklich. Testzahlungen im Stripe-Dashboard erstatten; die Stripe-Gebühr kommt dabei nicht
+zurück. Zum Testen kann man den Beitrag vorübergehend auf 0,50 € setzen.
+
+*Admin → Tanzkurs:*
+
+* **Einstellungen:** Freischalten, Titel, Beitrag, Anmeldezeitraum, Höchstzahl, Infotext
+  (Markdown) und Teilnahmebedingungen. Die Bedingungen müssen bei der Anmeldung bestätigt
+  werden.
+* **Übersicht:** bezahlt, Paare, ohne Partner (nach Rolle), Zahlung offen.
+* **Paar von Hand bilden** aus den bezahlten Anmeldungen ohne Partner. Auf Wunsch geht eine
+  Mail an beide.
+* **Einzelne Anmeldung:** Zahlung bei Stripe prüfen, Bestätigung (erneut) senden, Paar
+  auflösen, abmelden. Abmelden erstattet nicht automatisch – das geht im Stripe-Dashboard;
+  der Webhook setzt die Anmeldung dann auf „erstattet“ und gibt die Partnerin bzw. den
+  Partner frei.
+* **Paarliste** als Excel oder CSV für die Tanzschule, ohne E-Mail-Adressen.
+
+*So läuft es für die Teilnehmenden:*
+
+1. Auf `/tanzkurs` (hinter dem Zugangscode) anmelden und den Beitrag bezahlen.
+2. Danach gibt es einen **Partnercode** und einen **Einladungslink**. Beides gibt man der
+   Tanzpartnerin bzw. dem Tanzpartner.
+3. Wer sich mit dem Code oder über den Link anmeldet und bezahlt, ist automatisch als Paar
+   eingetragen. Über den Link geht das auch ohne Zugangscode, also für Partner von
+   außerhalb der Q13.
+4. Wer schon angemeldet ist, kann den Code der anderen Person auf seiner Anmeldeseite
+   eingeben. Wer niemanden hat, bleibt in der Liste „ohne Partner“ und wird zugeordnet.
+
+Ein Paar löst nur ein Admin auf. Mit derselben E-Mail-Adresse gibt es nur eine laufende
+Anmeldung; wer sich doppelt anmeldet, bekommt den Link zur bestehenden per Mail.
 
 ## Größe nachträglich ändern
 
