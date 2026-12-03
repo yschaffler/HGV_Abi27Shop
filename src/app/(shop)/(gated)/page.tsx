@@ -8,6 +8,7 @@ import {
   RulerIcon,
   UsersIcon,
 } from 'lucide-react';
+import { DanceHomeTeaser } from '@/components/dance/dance-home-teaser';
 import { AbiEmblem } from '@/components/shop/abi-emblem';
 import { OrderCountdown } from '@/components/shop/order-countdown';
 import { OrderWindowBanner } from '@/components/shop/order-window-banner';
@@ -248,6 +249,9 @@ export default async function ShopHomePage() {
           </div>
         </div>
       </section>
+
+      {/* --------------------------------------------- Tanzkurs (nur wenn freigeschaltet) */}
+      <DanceHomeTeaser />
 
       {/* ------------------------------------------- Was eine Sammelbestellung heisst */}
       <section className="border-border border-b bg-muted/40">
