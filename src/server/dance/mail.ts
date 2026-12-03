@@ -88,8 +88,9 @@ function partnerBlock(registration: NonNullable<Awaited<ReturnType<typeof loadFo
       'Sobald sie oder er sich damit anmeldet und bezahlt, seid ihr als Paar eingetragen.',
     inviteUrl,
     'Hat sich deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann kannst du ihren bzw. seinen Code ' +
-      'jederzeit auf deiner Anmeldeseite eintragen. Dort siehst du auch, wer noch ohne Partner ist.',
-    'Du hast noch niemanden? Dann musst du nichts tun – wir helfen bei der Zuordnung.',
+      'jederzeit auf deiner Anmeldeseite eintragen.',
+    'Du hast noch niemanden? Dann schau auf deiner Anmeldeseite, wer auch noch eine Tanzpartnerin oder ' +
+      'einen Tanzpartner sucht, und connecte dich mit ihnen.',
   ];
   const requested = registration.requestedPartner
     ? `Hinweis: ${registration.requestedPartner.firstName} ${registration.requestedPartner.lastName} hatte zum Zeitpunkt deiner Zahlung schon eine andere Tanzpartnerin bzw. einen anderen Tanzpartner. Wir melden uns, falls wir helfen können.`
