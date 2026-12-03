@@ -471,6 +471,12 @@ model DanceSettings {
 }
 
 /// Wunsch für die Paarbildung. Bewusst die Rolle beim Tanzen, nicht das Geschlecht.
+enum DanceGender {
+  BOY
+  GIRL
+  OTHER
+}
+
 model DanceRegistration {
   id                 String @id @default(cuid())
   /// Menschenlesbare Referenz, z. B. TK-7F4K92. Dient NICHT als Zugriffsschutz.
@@ -486,9 +492,9 @@ model DanceRegistration {
   lastName  String @db.VarChar(80)
   email     String @db.VarChar(180)
 
-  /// Freiwillig: Solange die Person bezahlt und noch ohne Partner ist, sehen andere
-  /// Angemeldete ohne Partner ihren Namen auf ihrer Anmeldeseite. Standard: aus.
-  showInPartnerList Boolean @default(false)
+  /// Für die Übersicht Jungen/Mädchen und die Zuordnung. Bei der Anmeldung Pflicht;
+  /// null nur bei Anmeldungen von vor der Einführung des Feldes.
+  gender DanceGender?
 
   /// Bei der Anmeldung gewünschter Partner (per Code oder Einladung). Gepaart wird erst,
   /// wenn diese Anmeldung bezahlt ist – und nur, wenn beide dann noch frei sind.

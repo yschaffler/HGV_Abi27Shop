@@ -1,68 +1,40 @@
-'use client';
+import { DANCE_GENDER_LABEL, type DanceGenderValue } from '@/lib/validation/dance';
 
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
-import { Button } from '@/components/ui/button';
-import { setPartnerListAction, type DanceFormState } from '@/app/(shop)/tanzkurs/actions';
+type Entry = { id: string; name: string; gender: DanceGenderValue | null };
 
-const INITIAL: DanceFormState = { status: 'idle' };
+const GROUPS: Array<{ key: DanceGenderValue | null; label: string }> = [
+  { key: 'GIRL', label: 'Mädchen' },
+  { key: 'BOY', label: 'Jungen' },
+  { key: 'OTHER', label: DANCE_GENDER_LABEL.OTHER },
+  { key: null, label: 'Ohne Angabe' },
+];
 
-function ToggleButton({ listed }: { listed: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" variant={listed ? 'outline' : 'default'} disabled={pending}>
-      {pending ? 'Wird gespeichert …' : listed ? 'Mich aus der Liste nehmen' : 'Mich in die Liste eintragen'}
-    </Button>
+/** Liste "noch ohne Partner", nach Mädchen und Jungen getrennt. Die Namen kommen vom Server. */
+export function DancePartnerList({ entries }: { entries: Entry[] }) {
+  if (entries.length === 0) return <p className="text-muted-foreground text-sm">Gerade ist niemand sonst frei.</p>;
+
+  const groups = GROUPS.map((group) => ({ ...group, items: entries.filter((entry) => entry.gender === group.key) })).filter(
+    (group, index) => index < 2 || group.items.length > 0,
   );
-}
-
-/**
- * Freiwillige Liste "noch ohne Partner" auf der persönlichen Anmeldeseite. Die Namen kommen
- * vom Server – nur wer selbst bezahlt hat und noch frei ist, bekommt sie überhaupt zu sehen.
- */
-export function DancePartnerList({
-  token,
-  listed,
-  entries,
-}: {
-  token: string;
-  listed: boolean;
-  entries: Array<{ id: string; name: string }>;
-}) {
-  const [state, formAction] = useActionState(setPartnerListAction, INITIAL);
 
   return (
-    <div className="space-y-4">
-      {entries.length > 0 ? (
-        <ul className="border-border divide-border divide-y rounded-lg border">
-          {entries.map((entry) => (
-            <li key={entry.id} className="px-3 py-2 text-sm">
-              {entry.name}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground text-sm">Gerade steht hier noch niemand.</p>
-      )}
-
-      <form action={formAction} className="space-y-2">
-        <input type="hidden" name="token" value={token} />
-        <input type="hidden" name="visible" value={listed ? '0' : '1'} />
-        <p className="text-muted-foreground text-sm">
-          {listed
-            ? 'Dein Name steht in dieser Liste – sichtbar nur für andere Angemeldete, die auch noch keinen Partner haben. Sobald ihr ein Paar seid, verschwindet er automatisch.'
-            : 'Dein Name steht nicht in der Liste. Trag dich ein, wenn andere ohne Partner dich sehen und ansprechen dürfen. Sichtbar ist nur dein Vor- und Nachname.'}
-        </p>
-        <ToggleButton listed={listed} />
-        {state.message ? (
-          <p
-            role={state.status === 'error' ? 'alert' : 'status'}
-            className={`text-sm font-medium ${state.status === 'error' ? 'text-destructive' : 'text-foreground'}`}
-          >
-            {state.message}
+    <div className="grid gap-5 sm:grid-cols-2">
+      {groups.map((group) => (
+        <div key={group.label}>
+          <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-[0.14em] uppercase">
+            {group.label} · {group.items.length}
           </p>
-        ) : null}
-      </form>
+          {group.items.length > 0 ? (
+            <ul className="space-y-1 text-sm">
+              {group.items.map((entry) => (
+                <li key={entry.id}>{entry.name}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-sm">—</p>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

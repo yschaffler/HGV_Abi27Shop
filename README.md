@@ -473,9 +473,9 @@ zurück. Zum Testen kann man den Beitrag vorübergehend auf 0,50 € setzen.
 * **Einstellungen:** Freischalten, Titel, Beitrag, Anmeldezeitraum, Höchstzahl, Infotext
   (Markdown) und Teilnahmebedingungen. Die Bedingungen müssen bei der Anmeldung bestätigt
   werden.
-* **Übersicht:** bezahlt, Paare, ohne Partner, Zahlung offen.
-* **Noch ohne Partner:** alle bezahlten Anmeldungen ohne Partner, mit Vermerk, wer in der
-  Liste für Teilnehmende steht.
+* **Übersicht:** bezahlt, Paare, ohne Partner, Zahlung offen, dazu Mädchen und Jungen
+  (bezahlt, im Paar, ohne Partner).
+* **Noch ohne Partner:** alle bezahlten Anmeldungen ohne Partner, mit Geschlecht.
 * **Paar von Hand bilden** aus den bezahlten Anmeldungen ohne Partner. Auf Wunsch geht eine
   Mail an beide.
 * **Einzelne Anmeldung:** Zahlung bei Stripe prüfen, Bestätigung (erneut) senden, Paar
@@ -495,9 +495,8 @@ zurück. Zum Testen kann man den Beitrag vorübergehend auf 0,50 € setzen.
 4. Wer schon angemeldet ist, kann den Code der anderen Person jederzeit später auf seiner
    Anmeldeseite eingeben. Den Link dorthin gibt es in der Bestätigungsmail oder über
    „Schon angemeldet?“ auf `/tanzkurs`.
-5. Wer niemanden hat, sieht auf seiner Anmeldeseite, wer auch noch frei ist – sofern diese
-   Personen zugestimmt haben (freiwillig, nur Vor- und Nachname). Wer übrig bleibt, wird
-   von einem Admin zugeordnet.
+5. Wer niemanden hat, sieht auf seiner Anmeldeseite, wer auch noch frei ist (alle Bezahlten
+   ohne Partner, nach Mädchen und Jungen). Wer übrig bleibt, wird von einem Admin zugeordnet.
 
 Ein Paar löst nur ein Admin auf. Mit derselben E-Mail-Adresse gibt es nur eine laufende
 Anmeldung; wer sich doppelt anmeldet, bekommt den Link zur bestehenden per Mail.

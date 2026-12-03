@@ -123,7 +123,7 @@ export async function createDanceRegistration(
     email?: string;
     paymentStatus?: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUNDED';
     amountCents?: number;
-    showInPartnerList?: boolean;
+    gender?: 'BOY' | 'GIRL' | 'OTHER' | null;
     requestedPartnerId?: string | null;
     sessionId?: string | null;
   } = {},
@@ -139,7 +139,7 @@ export async function createDanceRegistration(
       firstName: overrides.firstName ?? 'Lena',
       lastName: overrides.lastName ?? `Muster${suffix}`,
       email: overrides.email ?? `tanz-${suffix}@example.de`,
-      showInPartnerList: overrides.showInPartnerList ?? false,
+      gender: overrides.gender === undefined ? 'GIRL' : overrides.gender,
       amountCents: overrides.amountCents ?? 2000,
       paymentStatus: overrides.paymentStatus ?? 'PENDING',
       paidAt: paid ? new Date() : null,

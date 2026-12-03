@@ -25,7 +25,7 @@ export function DanceLinkRequestForm() {
   return (
     <form action={formAction} className="space-y-3">
       <div>
-        <Label htmlFor="link-email" className="mb-1.5">E-Mail-Adresse deiner Anmeldung</Label>
+        <Label htmlFor="link-email" className="mb-1.5">Link per Mail an</Label>
         <div className="flex flex-wrap gap-2">
           <Input
             id="link-email"

@@ -11,7 +11,6 @@ import { readAccessState } from '@/server/shop/access';
 import { isStripeConfigured } from '@/server/stripe/client';
 import { sendDanceLinkReminder } from '@/server/dance/mail';
 import { pairByPartnerCode } from '@/server/dance/pairing';
-import { setPartnerListVisibility } from '@/server/dance/partner-list';
 import { createDanceCheckoutSession, resumeDanceCheckout } from '@/server/dance/payment';
 import {
   createDanceRegistration,
@@ -32,7 +31,7 @@ import { evaluateDanceWindow, getDanceVisibility } from '@/server/dance/settings
 export type DanceFormState = {
   status: 'idle' | 'error' | 'info';
   message?: string;
-  fieldErrors?: Partial<Record<'firstName' | 'lastName' | 'email' | 'partnerCode' | 'acceptedTerms', string>>;
+  fieldErrors?: Partial<Record<'firstName' | 'lastName' | 'email' | 'gender' | 'partnerCode' | 'acceptedTerms', string>>;
 };
 
 const NOT_AVAILABLE = 'Die Anmeldung ist derzeit nicht verfügbar.';
@@ -74,8 +73,7 @@ export async function registerDanceAction(_previous: DanceFormState, formData: F
     lastName: formData.get('lastName'),
     email: formData.get('email'),
     partnerCode: inviteToken ? '' : String(formData.get('partnerCode') ?? ''),
-    // Über eine Einladung steht der Partner schon fest – die Liste ist dann überflüssig.
-    showInPartnerList: !inviteToken && formData.get('showInPartnerList') === 'on',
+    gender: formData.get('gender'),
     acceptedTerms: formData.get('acceptedTerms') === 'on',
   });
 
@@ -98,7 +96,7 @@ export async function registerDanceAction(_previous: DanceFormState, formData: F
       firstName: parsed.data.firstName,
       lastName: parsed.data.lastName,
       email: parsed.data.email,
-      showInPartnerList: parsed.data.showInPartnerList,
+      gender: parsed.data.gender,
       ...(parsed.data.partnerCode ? { partnerCode: parsed.data.partnerCode } : {}),
       ...(inviteToken ? { inviteToken: inviteToken.data } : {}),
     });
@@ -214,44 +212,6 @@ export async function pairWithCodeAction(_previous: DanceFormState, formData: Fo
 
   revalidatePath(`/tanzkurs/anmeldung/${token.data}`);
   return { status: 'info', message: 'Ihr seid jetzt als Paar eingetragen.' };
-}
-
-/**
- * Ein- oder Austragen in der freiwilligen Liste "noch ohne Partner". Das Recht dazu beweist
- * der persönliche Link der eigenen Anmeldung.
- */
-export async function setPartnerListAction(_previous: DanceFormState, formData: FormData): Promise<DanceFormState> {
-  const origin = await assertSameOrigin();
-  if (!origin.ok) return { status: 'error', message: origin.message };
-
-  const visibility = await getDanceVisibility();
-  if (!visibility.visible) return { status: 'error', message: NOT_AVAILABLE };
-
-  const ip = await clientIp();
-  if (!checkRateLimit(`dance-list:${ip}`, RATE_LIMITS.dancePartnerList).allowed) {
-    return { status: 'error', message: 'Zu viele Versuche. Bitte in ein paar Minuten erneut versuchen.' };
-  }
-
-  const token = publicTokenSchema.safeParse(formData.get('token'));
-  if (!token.success) return { status: 'error', message: 'Ungültige Anmeldung.' };
-  const visible = formData.get('visible') === '1';
-
-  try {
-    const registration = await findRegistrationByPublicToken(token.data);
-    if (!registration) return { status: 'error', message: 'Anmeldung nicht gefunden.' };
-    if (!(await setPartnerListVisibility(registration.id, visible))) {
-      return { status: 'error', message: 'Diese Anmeldung ist nicht mehr aktiv.' };
-    }
-  } catch (error) {
-    const errorId = logUnexpected('setPartnerListAction', error);
-    return { status: 'error', message: `Das hat nicht geklappt. (Kennung ${errorId})` };
-  }
-
-  revalidatePath(`/tanzkurs/anmeldung/${token.data}`);
-  return {
-    status: 'info',
-    message: visible ? 'Dein Name steht jetzt in der Liste.' : 'Dein Name steht nicht mehr in der Liste.',
-  };
 }
 
 /**

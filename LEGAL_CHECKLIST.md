@@ -122,10 +122,11 @@ Bestellung.
 
 - [ ] Wer ist Vertragspartner der Teilnehmenden – der Förderverein, die Stufe oder die
       Tanzschule? Fließt das Geld über das Stripe-Konto des Fördervereins an die Tanzschule?
-- [ ] Datenschutzerklärung um den Tanzkurs ergänzen: Name, E-Mail, Paarzuordnung, die
-      freiwillige Liste „noch ohne Partner“ (Name sichtbar für andere Angemeldete ohne
-      Partner, Einwilligung jederzeit widerrufbar), Weitergabe der Paarliste (ohne E-Mail)
-      an die Tanzschule, Speicherdauer.
+- [ ] Datenschutzerklärung um den Tanzkurs ergänzen: Name, E-Mail, Geschlecht,
+      Paarzuordnung, die Liste „noch ohne Partner“ (Name und Junge/Mädchen automatisch
+      sichtbar für andere bezahlte Angemeldete ohne Partner), Weitergabe der Paarliste (ohne
+      E-Mail) an die Tanzschule, Speicherdauer. Rechtsgrundlage für die automatische Liste
+      prüfen lassen.
 - [ ] Externe Partnerinnen und Partner können minderjährig sein (siehe Punkt 3).
 - [ ] Teilnahmebedingungen im Adminbereich ausfüllen: Was passiert mit dem Beitrag bei einer
       Absage? Gibt es ein Widerrufsrecht (Dienstleistung zu einem festen Termin)?

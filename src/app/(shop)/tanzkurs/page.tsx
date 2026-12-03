@@ -9,6 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { InfoTip } from '@/components/ui/info-tip';
 import { formatCents } from '@/lib/money';
 import { countTakenSpots, evaluateDanceWindow, getDanceVisibility } from '@/server/dance/settings';
 import { readAccessState } from '@/server/shop/access';
@@ -18,26 +19,10 @@ export const metadata: Metadata = { title: 'Tanzkurs', robots: { index: false, f
 export const dynamic = 'force-dynamic';
 
 const STEPS = [
-  {
-    icon: UserRoundCheckIcon,
-    title: 'Anmelden und bezahlen',
-    text: 'Jede Person meldet sich selbst an und bezahlt ihren eigenen Beitrag online.',
-  },
-  {
-    icon: LinkIcon,
-    title: 'Partnercode weitergeben',
-    text: 'Nach der Zahlung bekommst du einen Code und einen Einladungslink für deine Tanzpartnerin oder deinen Tanzpartner.',
-  },
-  {
-    icon: HeartHandshakeIcon,
-    title: 'Paar steht',
-    text: 'Meldet sich die andere Person damit an, seid ihr automatisch als Paar eingetragen. Ist sie schon angemeldet, tragt ihr den Code einfach später auf eurer Anmeldeseite ein.',
-  },
-  {
-    icon: UsersIcon,
-    title: 'Noch niemanden?',
-    text: 'Melde dich trotzdem an. Auf deiner Anmeldeseite siehst du, wer auch noch frei ist – und wer am Ende übrig bleibt, wird von uns zugeordnet.',
-  },
+  { icon: UserRoundCheckIcon, title: 'Anmelden', text: 'Jede Person meldet sich selbst an und zahlt ihren Beitrag.' },
+  { icon: LinkIcon, title: 'Code teilen', text: 'Nach der Zahlung bekommst du deinen Partnercode.' },
+  { icon: HeartHandshakeIcon, title: 'Paar steht', text: 'Wer deinen Code eingibt, ist dein Partner – auch später noch.' },
+  { icon: UsersIcon, title: 'Noch niemanden?', text: 'Du siehst, wer noch frei ist. Wer übrig bleibt, wird zugeordnet.' },
 ];
 
 /**
@@ -159,11 +144,13 @@ export default async function DanceCoursePage() {
           </Card>
           <Card>
             <CardContent>
-              <h2 className="text-lg">Schon angemeldet?</h2>
-              <p className="text-muted-foreground mt-1 mb-4 text-sm">
-                Partnercode nachtragen, sehen, wer noch frei ist, oder eine offene Zahlung abschließen:
-                Wir schicken dir den Link zu deiner Anmeldung.
-              </p>
+              <div className="mb-3 flex items-center gap-1">
+                <h2 className="text-lg">Schon angemeldet?</h2>
+                <InfoTip label="Wozu der Link?">
+                  Über den Link zu deiner Anmeldung kannst du den Partnercode nachtragen, sehen, wer noch frei ist,
+                  oder eine offene Zahlung abschließen.
+                </InfoTip>
+              </div>
               <DanceLinkRequestForm />
             </CardContent>
           </Card>

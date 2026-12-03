@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { DanceRegistrationTools } from '@/components/admin/dance-admin';
 import { PaymentStatusBadge } from '@/components/shop/order-status-badge';
 import { formatCents } from '@/lib/money';
+import { DANCE_GENDER_LABEL } from '@/lib/validation/dance';
 import { idSchema } from '@/lib/validation/admin';
 import { prisma } from '@/server/db';
 import { appUrl } from '@/server/env';
@@ -105,8 +106,8 @@ export default async function DanceRegistrationAdminPage({ params }: { params: P
                 <dd className="break-all">{registration.email}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">In Liste „Noch ohne Partner“</dt>
-                <dd>{registration.showInPartnerList ? 'ja (für andere ohne Partner sichtbar)' : 'nein'}</dd>
+                <dt className="text-muted-foreground">Geschlecht</dt>
+                <dd>{registration.gender ? DANCE_GENDER_LABEL[registration.gender] : '—'}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Beitrag</dt>

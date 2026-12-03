@@ -94,7 +94,7 @@ export async function createDanceRegistration(
           firstName: input.firstName,
           lastName: input.lastName,
           email: input.email,
-          showInPartnerList: input.showInPartnerList,
+          gender: input.gender,
           requestedPartnerId,
           amountCents: settings.priceCents,
         },

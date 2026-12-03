@@ -26,7 +26,7 @@ export function DancePairForm({ token }: { token: string }) {
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="token" value={token} />
       <div>
-        <Label htmlFor="partnerCode" className="mb-1.5">Code deiner Tanzpartnerin / deines Tanzpartners</Label>
+        <Label htmlFor="partnerCode" className="mb-1.5">Code deiner Partnerin / deines Partners</Label>
         <div className="flex flex-wrap gap-2">
           <Input
             id="partnerCode"

@@ -6,6 +6,15 @@ import { emailSchema, nameSchema } from './order';
  * Wünsche – niemals einen Preis. Der kommt beim Anlegen aus den Einstellungen.
  */
 
+export const DANCE_GENDERS = ['GIRL', 'BOY', 'OTHER'] as const;
+export type DanceGenderValue = (typeof DANCE_GENDERS)[number];
+
+export const DANCE_GENDER_LABEL: Record<DanceGenderValue, string> = {
+  GIRL: 'Mädchen',
+  BOY: 'Junge',
+  OTHER: 'Divers / keine Angabe',
+};
+
 /**
  * Partnercodes werden abgetippt, oft vom Handy eines anderen. Deshalb großzügig beim
  * Lesen: Kleinbuchstaben, Leerzeichen und Bindestriche sind egal, und die im Alphabet
@@ -29,8 +38,7 @@ export const danceRegistrationSchema = z.object({
   firstName: nameSchema,
   lastName: nameSchema,
   email: emailSchema,
-  /** Freiwillig in der Liste "noch ohne Partner" erscheinen. */
-  showInPartnerList: z.boolean(),
+  gender: z.enum(DANCE_GENDERS, { error: 'Bitte auswählen' }),
   /** Leer = noch ohne Partnerin oder Partner. */
   partnerCode: z.union([z.literal(''), partnerCodeSchema]).optional(),
   acceptedTerms: z.literal(true, { error: 'Bitte bestätigen' }),

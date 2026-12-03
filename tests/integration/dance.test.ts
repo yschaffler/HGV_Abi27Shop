@@ -41,9 +41,9 @@ vi.mock('@/server/stripe/client', () => ({
 const { createDanceRegistration } = await import('@/server/dance/registration');
 const { dissolvePair, pairByPartnerCode, pairRegistrations } = await import('@/server/dance/pairing');
 const { reconcileDanceRegistration, resumeDanceCheckout } = await import('@/server/dance/payment');
-const { cancelDanceRegistration, buildDancePairList } = await import('@/server/dance/admin');
+const { cancelDanceRegistration, buildDancePairList, getDanceStats } = await import('@/server/dance/admin');
 const { countTakenSpots } = await import('@/server/dance/settings');
-const { listOpenPartners, setPartnerListVisibility } = await import('@/server/dance/partner-list');
+const { listOpenPartners } = await import('@/server/dance/partner-list');
 const { findActiveRegistrationByEmail } = await import('@/server/dance/registration');
 
 const ACTOR = { id: null, email: 'admin@example.de' };
@@ -74,7 +74,7 @@ function input(overrides: Partial<{ email: string; partnerCode: string; inviteTo
     firstName: 'Tim',
     lastName: 'Tänzer',
     email: overrides.email ?? `tim-${Math.random().toString(36).slice(2, 8)}@example.de`,
-    showInPartnerList: false,
+    gender: 'BOY' as const,
     ...(overrides.partnerCode ? { partnerCode: overrides.partnerCode } : {}),
     ...(overrides.inviteToken ? { inviteToken: overrides.inviteToken } : {}),
   };
@@ -314,26 +314,26 @@ describe('Abgleich und Nachzahlen', () => {
 });
 
 describe('Liste "noch ohne Partner"', () => {
-  it('zeigt nur bezahlte, freie Personen, die zugestimmt haben – ohne einen selbst', async () => {
+  it('zeigt automatisch alle Bezahlten ohne Partner – ohne einen selbst', async () => {
     await openCourse();
-    const viewer = await createRow({ paymentStatus: 'PAID', showInPartnerList: true, firstName: 'Ich' });
-    const listed = await createRow({ paymentStatus: 'PAID', showInPartnerList: true, firstName: 'Sichtbar' });
-    await createRow({ paymentStatus: 'PAID', showInPartnerList: false, firstName: 'Versteckt' });
-    await createRow({ paymentStatus: 'PENDING', showInPartnerList: true, firstName: 'Unbezahlt' });
-    await createRow({ paymentStatus: 'CANCELLED', showInPartnerList: true, firstName: 'Abgemeldet' });
-    const a = await createRow({ paymentStatus: 'PAID', showInPartnerList: true, firstName: 'Vergeben' });
-    const b = await createRow({ paymentStatus: 'PAID', showInPartnerList: true, firstName: 'AuchVergeben' });
+    const viewer = await createRow({ paymentStatus: 'PAID', firstName: 'Ich' });
+    const free = await createRow({ paymentStatus: 'PAID', firstName: 'Frei', gender: 'BOY' });
+    await createRow({ paymentStatus: 'PENDING', firstName: 'Unbezahlt' });
+    await createRow({ paymentStatus: 'CANCELLED', firstName: 'Abgemeldet' });
+    const a = await createRow({ paymentStatus: 'PAID', firstName: 'Vergeben' });
+    const b = await createRow({ paymentStatus: 'PAID', firstName: 'AuchVergeben' });
     await pairRegistrations({ firstId: a.id, secondId: b.id, actor: ACTOR, source: 'admin', notify: false });
 
     const entries = await listOpenPartners(viewer);
 
-    expect(entries.map((entry) => entry.id)).toEqual([listed.id]);
-    expect(Object.keys(entries[0] ?? {}).sort()).toEqual(['firstName', 'id', 'lastName']);
+    expect(entries.map((entry) => entry.id)).toEqual([free.id]);
+    expect(Object.keys(entries[0] ?? {}).sort()).toEqual(['firstName', 'gender', 'id', 'lastName']);
+    expect(entries[0]?.gender).toBe('BOY');
   });
 
   it('zeigt die Liste niemandem, der unbezahlt oder schon gepaart ist', async () => {
     await openCourse();
-    await createRow({ paymentStatus: 'PAID', showInPartnerList: true });
+    await createRow({ paymentStatus: 'PAID' });
     const unpaid = await createRow({ paymentStatus: 'PENDING' });
     const a = await createRow({ paymentStatus: 'PAID' });
     const b = await createRow({ paymentStatus: 'PAID' });
@@ -344,32 +344,38 @@ describe('Liste "noch ohne Partner"', () => {
     expect(await listOpenPartners(paired)).toEqual([]);
   });
 
-  it('lässt sich ein- und austragen, aber nicht bei einer abgemeldeten Anmeldung', async () => {
+  it('übernimmt das Geschlecht aus dem Anmeldeformular', async () => {
     await openCourse();
-    const registration = await createRow({ paymentStatus: 'PAID' });
-    const cancelled = await createRow({ paymentStatus: 'CANCELLED' });
-
-    expect(await setPartnerListVisibility(registration.id, true)).toBe(true);
-    expect((await prisma.danceRegistration.findUniqueOrThrow({ where: { id: registration.id } })).showInPartnerList).toBe(true);
-    expect(await setPartnerListVisibility(registration.id, false)).toBe(true);
-    expect((await prisma.danceRegistration.findUniqueOrThrow({ where: { id: registration.id } })).showInPartnerList).toBe(false);
-    expect(await setPartnerListVisibility(cancelled.id, true)).toBe(false);
-  });
-
-  it('übernimmt die Zustimmung aus dem Anmeldeformular', async () => {
-    await openCourse();
-    const created = await createDanceRegistration({ ...input(), showInPartnerList: true });
+    const created = await createDanceRegistration({ ...input(), gender: 'GIRL' });
     if (!created.ok) throw new Error('Anmeldung fehlgeschlagen');
     const row = await prisma.danceRegistration.findUniqueOrThrow({ where: { id: created.registrationId } });
-    expect(row.showInPartnerList).toBe(true);
+    expect(row.gender).toBe('GIRL');
+  });
+});
+
+describe('Übersicht Mädchen und Jungen', () => {
+  it('zählt bezahlte und freie Anmeldungen je Geschlecht', async () => {
+    await openCourse();
+    const girl = await createRow({ paymentStatus: 'PAID', gender: 'GIRL' });
+    const boy = await createRow({ paymentStatus: 'PAID', gender: 'BOY' });
+    await createRow({ paymentStatus: 'PAID', gender: 'BOY' });
+    await createRow({ paymentStatus: 'PAID', gender: null });
+    await createRow({ paymentStatus: 'PENDING', gender: 'GIRL' });
+    await pairRegistrations({ firstId: girl.id, secondId: boy.id, actor: ACTOR, source: 'admin', notify: false });
+
+    const stats = await getDanceStats();
+
+    expect(stats.paidByGender).toEqual({ GIRL: 1, BOY: 2, OTHER: 0, UNKNOWN: 1 });
+    expect(stats.unpairedByGender).toEqual({ GIRL: 0, BOY: 1, OTHER: 0, UNKNOWN: 1 });
+    expect(stats.pairs).toBe(1);
   });
 });
 
 describe('Partnercode nachträglich', () => {
   it('paart zwei, die sich beide ohne Code angemeldet haben', async () => {
     await openCourse();
-    const first = await createRow({ paymentStatus: 'PAID', showInPartnerList: true });
-    const later = await createRow({ paymentStatus: 'PAID', showInPartnerList: true });
+    const first = await createRow({ paymentStatus: 'PAID' });
+    const later = await createRow({ paymentStatus: 'PAID' });
 
     expect((await pairByPartnerCode(first.id, later.partnerCode)).ok).toBe(true);
     expect((await prisma.danceRegistration.findUniqueOrThrow({ where: { id: later.id } })).partnerId).toBe(first.id);

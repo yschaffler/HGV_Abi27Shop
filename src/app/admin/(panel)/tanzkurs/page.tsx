@@ -7,7 +7,8 @@ import { StatCard } from '@/components/admin/stat-card';
 import { PaymentStatusBadge } from '@/components/shop/order-status-badge';
 import { toBerlinDateTimeLocal } from '@/lib/berlin-time';
 import { centsToEuroInput, formatCents } from '@/lib/money';
-import { DANCE_FILTERS, getDanceStats, listDanceRegistrations, listUnpairedPaid } from '@/server/dance/admin';
+import { DANCE_FILTERS, getDanceStats, listDanceRegistrations, listUnpairedPaid, type GenderCounts } from '@/server/dance/admin';
+import { DANCE_GENDER_LABEL, type DanceGenderValue } from '@/lib/validation/dance';
 import { countTakenSpots, getDanceSettings } from '@/server/dance/settings';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeZone: 'Europe/Berlin' });
@@ -21,6 +22,17 @@ const FILTER_LABEL: Record<(typeof DANCE_FILTERS)[number], string> = {
   offen: 'Zahlung offen',
   alle: 'Alle',
 };
+
+const GENDER_ROWS: Array<{ key: keyof GenderCounts; label: string; always: boolean }> = [
+  { key: 'GIRL', label: 'Mädchen', always: true },
+  { key: 'BOY', label: 'Jungen', always: true },
+  { key: 'OTHER', label: 'Divers / keine Angabe', always: false },
+  { key: 'UNKNOWN', label: 'Ohne Angabe (alte Anmeldungen)', always: false },
+];
+
+function genderShort(gender: DanceGenderValue | null): string {
+  return gender === 'GIRL' ? 'M' : gender === 'BOY' ? 'J' : gender === 'OTHER' ? 'D' : '–';
+}
 
 const querySchema = z.object({
   filter: z.enum(DANCE_FILTERS).default('bezahlt'),
@@ -67,10 +79,34 @@ export default async function DanceAdminPage({
         <StatCard
           label="Ohne Partner"
           value={String(stats.withoutPartner)}
-          hint={`${stats.listedWithoutPartner} davon in der Liste für Teilnehmende`}
+          hint={`Mädchen ${stats.unpairedByGender.GIRL} · Jungen ${stats.unpairedByGender.BOY}`}
         />
         <StatCard label="Zahlung offen" value={String(stats.open)} hint={`Beitrag ${formatCents(settings.priceCents)}`} />
       </div>
+
+      <section className="surface-card overflow-x-auto rounded-xl p-5">
+        <h2 className="text-lg">Mädchen und Jungen</h2>
+        <table className="mt-3 w-full max-w-xl text-sm tabular-nums">
+          <thead className="text-muted-foreground border-border border-b text-left">
+            <tr>
+              <th className="py-2 pr-4 font-medium" />
+              <th className="py-2 pr-4 text-right font-medium">Bezahlt</th>
+              <th className="py-2 pr-4 text-right font-medium">Im Paar</th>
+              <th className="py-2 text-right font-medium">Ohne Partner</th>
+            </tr>
+          </thead>
+          <tbody>
+            {GENDER_ROWS.filter((row) => row.always || stats.paidByGender[row.key] > 0).map((row) => (
+              <tr key={row.key} className="border-border border-b last:border-0">
+                <td className="py-2 pr-4">{row.label}</td>
+                <td className="py-2 pr-4 text-right font-semibold">{stats.paidByGender[row.key]}</td>
+                <td className="py-2 pr-4 text-right">{stats.paidByGender[row.key] - stats.unpairedByGender[row.key]}</td>
+                <td className="py-2 text-right">{stats.unpairedByGender[row.key]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
 
       <section className="surface-card rounded-xl p-5">
         <Disclosure summary="Einstellungen" defaultOpen={!settings.published}>
@@ -106,8 +142,7 @@ export default async function DanceAdminPage({
         <div>
           <h2 className="text-lg">Noch ohne Partner ({candidates.length})</h2>
           <p className="text-muted-foreground mt-1 text-sm">
-            Alle bezahlten Anmeldungen ohne Tanzpartnerin bzw. Tanzpartner. „In Liste“ heißt: Die Person
-            hat zugestimmt, dass andere ohne Partner ihren Namen auf ihrer Anmeldeseite sehen.
+            Bezahlt, aber noch ohne Partner. Diese Liste sehen auch die Betroffenen selbst auf ihrer Anmeldeseite.
           </p>
         </div>
 
@@ -119,7 +154,7 @@ export default async function DanceAdminPage({
                   <th className="px-3 py-2 font-medium">Name</th>
                   <th className="px-3 py-2 font-medium">Anmeldung</th>
                   <th className="px-3 py-2 font-medium">Bezahlt am</th>
-                  <th className="px-3 py-2 font-medium">In Liste</th>
+                  <th className="px-3 py-2 font-medium">Geschlecht</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +167,7 @@ export default async function DanceAdminPage({
                     </td>
                     <td className="px-3 py-2 font-mono">{candidate.registrationNumber}</td>
                     <td className="px-3 py-2">{candidate.paidAt ? DATE_FORMAT.format(candidate.paidAt) : '—'}</td>
-                    <td className="px-3 py-2">{candidate.showInPartnerList ? 'ja' : 'nein'}</td>
+                    <td className="px-3 py-2">{candidate.gender ? DANCE_GENDER_LABEL[candidate.gender] : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -146,7 +181,7 @@ export default async function DanceAdminPage({
           <DancePairingForm
             candidates={candidates.map((candidate) => ({
               id: candidate.id,
-              label: `${candidate.lastName}, ${candidate.firstName} · ${candidate.registrationNumber}`,
+              label: `${candidate.lastName}, ${candidate.firstName} (${genderShort(candidate.gender)}) · ${candidate.registrationNumber}`,
             }))}
           />
         </div>
@@ -184,6 +219,7 @@ export default async function DanceAdminPage({
               <tr>
                 <th className="px-4 py-3 font-medium">Anmeldung</th>
                 <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">M/J</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Partner/in</th>
               </tr>
@@ -191,7 +227,7 @@ export default async function DanceAdminPage({
             <tbody>
               {registrations.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="text-muted-foreground px-4 py-8 text-center">
+                  <td colSpan={5} className="text-muted-foreground px-4 py-8 text-center">
                     Keine Anmeldungen.
                   </td>
                 </tr>
@@ -208,6 +244,7 @@ export default async function DanceAdminPage({
                         {registration.lastName}, {registration.firstName}
                       </Link>
                     </td>
+                    <td className="px-4 py-3">{genderShort(registration.gender)}</td>
                     <td className="px-4 py-3">
                       <PaymentStatusBadge status={registration.paymentStatus} />
                     </td>

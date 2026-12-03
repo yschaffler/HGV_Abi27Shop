@@ -3,7 +3,8 @@ import { prisma } from '../db';
 import { recordAudit, type AuditActor } from '../audit';
 import { buildCsv, type CsvColumn } from '../export/csv';
 import { buildXlsx, type XlsxColumn } from '../export/xlsx';
-import type { PaymentStatus } from '@/generated/prisma/enums';
+import type { DanceGender, PaymentStatus } from '@/generated/prisma/enums';
+import { DANCE_GENDER_LABEL } from '@/lib/validation/dance';
 
 /**
  * Auswertungen und Eingriffe für den Adminbereich des Tanzkurses.
@@ -39,19 +40,40 @@ export async function listDanceRegistrations(filter: DanceFilter, search?: strin
   });
 }
 
+export type GenderCounts = { GIRL: number; BOY: number; OTHER: number; UNKNOWN: number };
+
+function genderCounts(rows: Array<{ gender: DanceGender | null; _count: { _all: number } }>): GenderCounts {
+  const counts: GenderCounts = { GIRL: 0, BOY: 0, OTHER: 0, UNKNOWN: 0 };
+  for (const row of rows) counts[row.gender ?? 'UNKNOWN'] += row._count._all;
+  return counts;
+}
+
 export async function getDanceStats() {
-  const [paid, open, paired, withoutPartner, listed, missingMails] = await Promise.all([
+  const [paid, open, paired, withoutPartner, paidByGender, unpairedByGender, missingMails] = await Promise.all([
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID' } }),
     prisma.danceRegistration.count({
       where: { paymentStatus: { in: ['PENDING', 'FAILED'] }, stripeCheckoutSessionId: { not: null } },
     }),
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: { not: null } } }),
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: null } }),
-    prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', partnerId: null, showInPartnerList: true } }),
+    prisma.danceRegistration.groupBy({ by: ['gender'], where: { paymentStatus: 'PAID' }, _count: { _all: true } }),
+    prisma.danceRegistration.groupBy({
+      by: ['gender'],
+      where: { paymentStatus: 'PAID', partnerId: null },
+      _count: { _all: true },
+    }),
     prisma.danceRegistration.count({ where: { paymentStatus: 'PAID', confirmationEmailSentAt: null } }),
   ]);
 
-  return { paid, open, pairs: Math.floor(paired / 2), withoutPartner, listedWithoutPartner: listed, missingMails };
+  return {
+    paid,
+    open,
+    pairs: Math.floor(paired / 2),
+    withoutPartner,
+    paidByGender: genderCounts(paidByGender),
+    unpairedByGender: genderCounts(unpairedByGender),
+    missingMails,
+  };
 }
 
 /** Bezahlte Anmeldungen ohne Partner – die Auswahl für die manuelle Paarbildung. */
@@ -59,7 +81,7 @@ export async function listUnpairedPaid() {
   return prisma.danceRegistration.findMany({
     where: { paymentStatus: 'PAID', partnerId: null },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    select: { id: true, firstName: true, lastName: true, registrationNumber: true, showInPartnerList: true, paidAt: true },
+    select: { id: true, firstName: true, lastName: true, registrationNumber: true, gender: true, paidAt: true },
   });
 }
 
@@ -112,6 +134,7 @@ type PairRow = {
   pair: string;
   lastName: string;
   firstName: string;
+  gender: string;
   partner: string;
   registrationNumber: string;
 };
@@ -124,7 +147,7 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
   const paid = await prisma.danceRegistration.findMany({
     where: { paymentStatus: 'PAID' },
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    select: { id: true, firstName: true, lastName: true, registrationNumber: true, partnerId: true },
+    select: { id: true, firstName: true, lastName: true, gender: true, registrationNumber: true, partnerId: true },
   });
 
   const byId = new Map(paid.map((registration) => [registration.id, registration]));
@@ -147,6 +170,7 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
         pair: String(pairNumber),
         lastName: self.lastName,
         firstName: self.firstName,
+        gender: self.gender ? DANCE_GENDER_LABEL[self.gender] : '',
         partner: `${other.firstName} ${other.lastName}`,
         registrationNumber: self.registrationNumber,
       });
@@ -159,6 +183,7 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
       pair: 'ohne',
       lastName: registration.lastName,
       firstName: registration.firstName,
+      gender: registration.gender ? DANCE_GENDER_LABEL[registration.gender] : '',
       partner: '',
       registrationNumber: registration.registrationNumber,
     });
@@ -168,6 +193,7 @@ export async function buildDancePairList(format: 'csv' | 'xlsx') {
     { header: 'Paar', width: 8, value: (row) => row.pair },
     { header: 'Nachname', width: 22, value: (row) => row.lastName },
     { header: 'Vorname', width: 18, value: (row) => row.firstName },
+    { header: 'Geschlecht', width: 12, value: (row) => row.gender },
     { header: 'Partner/in', width: 28, value: (row) => row.partner },
     { header: 'Anmeldung', width: 14, value: (row) => row.registrationNumber },
   ];

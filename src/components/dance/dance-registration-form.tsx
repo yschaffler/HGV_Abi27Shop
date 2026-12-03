@@ -8,7 +8,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Label } from '@/components/ui/label';
+import { DANCE_GENDERS, DANCE_GENDER_LABEL } from '@/lib/validation/dance';
 import { registerDanceAction, type DanceFormState } from '@/app/(shop)/tanzkurs/actions';
 
 const INITIAL: DanceFormState = { status: 'idle' };
@@ -82,13 +84,34 @@ export function DanceRegistrationForm({
       <div>
         <Label htmlFor="email" className="mb-1.5">E-Mail-Adresse</Label>
         <Input id="email" name="email" type="email" required maxLength={180} autoComplete="email" aria-invalid={Boolean(errors.email)} />
-        <p className="text-muted-foreground mt-1 text-xs">Hierhin geht die Bestätigung mit deinem persönlichen Link.</p>
         <FieldError message={errors.email} />
       </div>
 
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">Ich bin</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {DANCE_GENDERS.map((gender) => (
+            <label
+              key={gender}
+              className="border-border has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-ring/50 flex h-10 cursor-pointer items-center justify-center rounded-md border px-2 text-center text-sm has-[:focus-visible]:ring-[3px]"
+            >
+              <input type="radio" name="gender" value={gender} required className="sr-only" />
+              {gender === 'OTHER' ? 'Divers' : DANCE_GENDER_LABEL[gender]}
+            </label>
+          ))}
+        </div>
+        <FieldError message={errors.gender} />
+      </fieldset>
+
       {inviteToken ? null : (
         <div>
-          <Label htmlFor="partnerCode" className="mb-1.5">Partnercode (optional)</Label>
+          <div className="mb-1.5 flex items-center gap-1">
+            <Label htmlFor="partnerCode">Partnercode (optional)</Label>
+            <InfoTip label="Was ist der Partnercode?">
+              Ist deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann trag ihren bzw. seinen
+              Code ein. Sonst leer lassen – das geht auch später auf deiner Anmeldeseite.
+            </InfoTip>
+          </div>
           <Input
             id="partnerCode"
             name="partnerCode"
@@ -100,22 +123,7 @@ export function DanceRegistrationForm({
             aria-invalid={Boolean(errors.partnerCode)}
             className="max-w-48 uppercase placeholder:normal-case"
           />
-          <p className="text-muted-foreground mt-1 text-xs">
-            Ist deine Tanzpartnerin oder dein Tanzpartner schon angemeldet? Dann den Code von ihr
-            oder ihm eintragen. Sonst leer lassen – das geht auch später noch auf deiner
-            Anmeldeseite.
-          </p>
           <FieldError message={errors.partnerCode} />
-        </div>
-      )}
-
-      {inviteToken ? null : (
-        <div className="flex items-start gap-3">
-          <Checkbox id="showInPartnerList" name="showInPartnerList" className="mt-0.5" />
-          <Label htmlFor="showInPartnerList" className="text-muted-foreground block text-sm leading-relaxed font-normal">
-            Falls ich noch niemanden habe: Andere Angemeldete ohne Partner dürfen meinen Namen sehen,
-            damit wir uns finden können. (Freiwillig, jederzeit änderbar.)
-          </Label>
         </div>
       )}
 
@@ -127,22 +135,22 @@ export function DanceRegistrationForm({
             <Link href="/rechtliches/datenschutz" className="text-primary underline" target="_blank">
               Datenschutzhinweise
             </Link>
-            {terms ? ' und die unten stehenden Teilnahmebedingungen' : ''} gelesen und melde mich
+            {terms ? ' und die Teilnahmebedingungen' : ''} gelesen und melde mich
             kostenpflichtig an.
           </Label>
         </div>
         <FieldError message={errors.acceptedTerms} />
         {terms ? (
-          <p className="text-muted-foreground border-border mt-3 border-t pt-3 text-xs whitespace-pre-line">{terms}</p>
+          <details className="border-border mt-3 border-t pt-3">
+            <summary className="text-primary cursor-pointer text-xs font-medium">Teilnahmebedingungen lesen</summary>
+            <p className="text-muted-foreground mt-2 text-xs whitespace-pre-line">{terms}</p>
+          </details>
         ) : null}
       </div>
 
       <SubmitButton disabled={disabled} priceLabel={priceLabel} />
 
-      <p className="text-muted-foreground text-xs">
-        Die Zahlung läuft über Stripe. Zahlungsdaten werden ausschließlich dort verarbeitet und
-        niemals hier gespeichert.
-      </p>
+      <p className="text-muted-foreground text-xs">Sichere Zahlung über Stripe. Zahlungsdaten werden hier nicht gespeichert.</p>
     </form>
   );
 }

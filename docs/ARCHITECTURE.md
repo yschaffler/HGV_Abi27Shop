@@ -305,7 +305,7 @@ enum OrderDistributionStatus { NOT_DISTRIBUTED  PARTIALLY_DISTRIBUTED  FULLY_DIS
 | `MediaAsset` | Produktbilder | Dateiname auf Volume, MIME, Größe |
 | `ProductImage` | Galerie eines Produkts | `productId`, `mediaId`, `caption`, `sortOrder` – das erste Bild ist das Titelbild, höchstens 8 je Produkt |
 | `DanceSettings` | Singleton (id=1) für den Tanzkurs | `published` (sonst nur für Admins sichtbar), Beitrag, Zeitraum, Höchstzahl, Infotext, Bedingungen |
-| `DanceRegistration` | Tanzkurs-Anmeldung | `registrationNumber`, `publicToken`, `inviteToken`, `partnerCode` (alle `@unique`), `showInPartnerList` (freiwillige Liste), `amountCents` (Snapshot), `paymentStatus`, Stripe-IDs `@unique`, `partnerId @unique` (gegenseitig), `requestedPartnerId` |
+| `DanceRegistration` | Tanzkurs-Anmeldung | `registrationNumber`, `publicToken`, `inviteToken`, `partnerCode` (alle `@unique`), `gender` (Mädchen/Junge/Divers), `amountCents` (Snapshot), `paymentStatus`, Stripe-IDs `@unique`, `partnerId @unique` (gegenseitig), `requestedPartnerId` |
 
 **Konsistenzregeln**
 
@@ -348,7 +348,7 @@ weiterhin mehrere Produkte – zusätzliche Artikel erscheinen unter "Weitere Ar
 | `/bestellung/[token]` (offen) | Bei unbezahlter Bestellung: Zahlung nachholen, ohne neu auszuwählen |
 | `/zugang` | Eingabe des Zugangscodes, falls einer gesetzt ist; `?weiter=/tanzkurs` führt danach zurück (feste Liste, kein offener Redirect) |
 | `/tanzkurs` | Tanzkurs: Infotext, Ablauf, Anmeldung → Stripe, „Schon angemeldet?“ (Link per Mail) – hinter dem Zugangscode |
-| `/tanzkurs/anmeldung/[token]` | Persönliche Seite: Zahlstatus, Nachzahlen, Partnercode, Einladungslink, Code der Partnerin bzw. des Partners eingeben (jederzeit), freiwillige Liste „noch ohne Partner“ |
+| `/tanzkurs/anmeldung/[token]` | Persönliche Seite: Zahlstatus, Nachzahlen, Partnercode, Einladungslink, Code der Partnerin bzw. des Partners eingeben (jederzeit), Liste „noch ohne Partner“ (automatisch, nach Mädchen/Jungen) |
 | `/tanzkurs/einladung/[token]` | Anmeldung über die Einladung einer angemeldeten Person, ohne Zugangscode |
 
 ### Mutationen: Server Actions statt REST

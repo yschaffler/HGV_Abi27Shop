@@ -101,8 +101,6 @@ export const RATE_LIMITS = {
   dancePartnerCode: { limit: 10, windowMs: 10 * 60 * 1000 },
   /** "Link zu meiner Anmeldung schicken" je IP – jede Anfrage kann eine Mail auslösen. */
   danceLinkRequest: { limit: 5, windowMs: 10 * 60 * 1000 },
-  /** Ein- und Austragen in der Partnerliste je IP. */
-  dancePartnerList: { limit: 20, windowMs: 10 * 60 * 1000 },
   /** Exporte – erzeugen Last auf der Datenbank. */
   export: { limit: 30, windowMs: 10 * 60 * 1000 },
 } as const satisfies Record<string, RateLimitRule>;
