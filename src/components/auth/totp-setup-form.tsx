@@ -111,6 +111,10 @@ export function TotpSetupForm({
           placeholder="123456"
           className="field-input mt-2 text-center font-mono text-lg tracking-widest"
         />
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" name="vertrauen" className="size-4" />
+          Diesem Gerät 30 Tage vertrauen (nur auf deinem eigenen Gerät)
+        </label>
       </section>
 
       <SubmitButton />

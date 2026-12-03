@@ -52,6 +52,7 @@ const TABLES = [
   'product_images',
   'products',
   'recovery_codes',
+  'trusted_devices',
   'sessions',
   'media_assets',
   'users',

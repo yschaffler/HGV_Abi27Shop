@@ -20,6 +20,7 @@ import { recordAudit } from '@/server/audit';
 import { changeOrderItemVariant, type ChangeVariantOutcome } from '@/server/admin/order-edit';
 import { authorize } from '@/server/auth/rbac';
 import { destroyAllSessionsForUser } from '@/server/auth/session';
+import { removeAllTrustedDevices } from '@/server/auth/trusted-device';
 import { hashPassword, passwordSchema } from '@/server/auth/password';
 import { prisma } from '@/server/db';
 import { logUnexpected } from '@/server/logger';
@@ -1169,6 +1170,7 @@ export async function modifyUserAction(_previous: ActionState, formData: FormDat
 
         await prisma.user.update({ where: { id: parsed.data.userId }, data: { isActive: false } });
         await destroyAllSessionsForUser(parsed.data.userId);
+        await removeAllTrustedDevices(parsed.data.userId);
 
         await recordAudit({
           actor: auth.user,
@@ -1204,6 +1206,7 @@ export async function modifyUserAction(_previous: ActionState, formData: FormDat
             data: { totpSecret: null, totpConfirmedAt: null },
           }),
           prisma.recoveryCode.deleteMany({ where: { userId: parsed.data.userId } }),
+          prisma.trustedDevice.deleteMany({ where: { userId: parsed.data.userId } }),
         ]);
         await destroyAllSessionsForUser(parsed.data.userId);
 

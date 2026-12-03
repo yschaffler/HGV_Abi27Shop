@@ -5,6 +5,7 @@ import { logger } from '../logger';
 import { burnTimeForUnknownUser, hashPassword, verifyPassword } from './password';
 import { createSession, destroyAllSessionsForUser, purgeExpiredSessions } from './session';
 import { requiresTotp } from './rbac';
+import { isCurrentDeviceTrusted, purgeExpiredTrustedDevices, removeAllTrustedDevices } from './trusted-device';
 import { normalizeRecoveryCode } from '../crypto/tokens';
 
 /**
@@ -80,6 +81,22 @@ export async function attemptLogin(email: string, password: string): Promise<Log
   const hasTotp = user.totpConfirmedAt !== null;
   const mustSetUpTotp = !hasTotp && requiresTotp(user.role);
 
+  // Vertrautes Gerät: Das Passwort war richtig, der zweite Faktor wurde auf diesem Browser
+  // innerhalb der letzten 30 Tage bestätigt – dann entfällt der Code.
+  if (hasTotp && (await isCurrentDeviceTrusted(user.id))) {
+    await createSession(user.id, { totpVerified: true });
+    void purgeExpiredSessions().catch(() => undefined);
+    void purgeExpiredTrustedDevices().catch(() => undefined);
+    await recordAudit({
+      actor: { id: user.id, email: user.email },
+      action: 'LOGIN_SUCCESS',
+      entityType: 'User',
+      entityId: user.id,
+      summary: 'Anmeldung auf vertrautem Gerät (ohne Code)',
+    });
+    return { ok: true, next: 'DONE' };
+  }
+
   // Session Fixation: es wird immer ein frisches Token ausgestellt.
   await createSession(user.id, { totpVerified: !hasTotp && !mustSetUpTotp });
 
@@ -124,6 +141,11 @@ export async function consumeRecoveryCode(userId: string, input: string): Promis
   return false;
 }
 
+/** Wie viele Notfallcodes sind noch nicht verbraucht? */
+export async function countOpenRecoveryCodes(userId: string): Promise<number> {
+  return prisma.recoveryCode.count({ where: { userId, usedAt: null } });
+}
+
 /** Ersetzt alle Notfallcodes eines Benutzers und liefert die Klartextcodes genau einmal zurück. */
 export async function replaceRecoveryCodes(userId: string, codes: string[]): Promise<void> {
   const hashed = await Promise.all(
@@ -143,4 +165,5 @@ export async function changePassword(userId: string, newPassword: string): Promi
     data: { passwordHash: await hashPassword(newPassword), failedLoginAttempts: 0, lockedUntil: null },
   });
   await destroyAllSessionsForUser(userId);
+  await removeAllTrustedDevices(userId);
 }

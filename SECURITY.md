@@ -76,6 +76,15 @@ Werte stammen aus `crypto.randomBytes`, nie aus `Math.random()`.
   per HKDF aus `AUTH_SECRET` abgeleitet. Ein Datenbank-Dump allein erlaubt keine gültigen Codes.
 * Acht **Notfallcodes**, einmalig nutzbar, Argon2-gehasht. Ihr Einlösen ist ein bedingtes
   Update – zwei gleichzeitige Versuche können denselben Code nicht zweimal verbrauchen.
+* **Vertraute Geräte** („Diesem Gerät 30 Tage vertrauen“, freiwillig): Auf diesem Browser
+  entfällt danach der Code, **das Passwort bleibt Pflicht** (inkl. Lockout und Rate Limit).
+  256-Bit-Token im httpOnly-, Secure-, SameSite=Strict-Cookie, in der Datenbank nur der
+  SHA-256-Hash; gilt nur für das Konto, für das er angelegt wurde, und läuft nach 30 Tagen
+  hart ab. Passwortwechsel, 2FA-Reset und Deaktivierung löschen alle Einträge; unter
+  „Mein Konto“ lässt sich jedes Gerät einzeln entfernen. Gespeichert wird nur eine grobe
+  Beschreibung („Safari auf iPhone“), nicht der User-Agent.
+* **Mein Konto:** neue Notfallcodes nur gegen einen aktuellen Code aus der App (eine
+  erbeutete Session reicht nicht für dauerhaften Zugang); Abmelden auf allen anderen Geräten.
 * **Account-Lockout** nach acht Fehlversuchen für 15 Minuten, gespeichert in der Datenbank
   und damit über einen Neustart hinweg wirksam.
 * **Keine User-Enumeration:** Ob eine E-Mail existiert, das Passwort falsch ist oder das

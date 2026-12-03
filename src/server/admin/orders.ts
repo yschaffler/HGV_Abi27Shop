@@ -1,4 +1,5 @@
 import 'server-only';
+import { sizeRank } from '../export/aggregate';
 import { prisma } from '../db';
 import type { OrderFilter } from '@/lib/validation/admin';
 import type { Prisma } from '@/generated/prisma/client';
@@ -23,8 +24,16 @@ export function buildOrderWhere(filter: OrderFilter): Prisma.OrderWhereInput {
   if (filter.zahlung) where.paymentStatus = filter.zahlung;
   if (filter.sammelbestellung) where.fulfillmentStatus = filter.sammelbestellung;
   if (filter.ausgabe) where.distributionStatus = filter.ausgabe;
-  // Bestellungen, die mindestens einen Artikel dieses Produkts enthalten.
-  if (filter.produkt) where.items = { some: { variant: { productId: filter.produkt } } };
+  // Bestellungen mit mindestens einem Artikel, der zu Produkt UND Größe passt – beides an
+  // derselben Position, nicht Hoodie in M und irgendein Shirt in L.
+  if (filter.produkt || filter.groesse) {
+    where.items = {
+      some: {
+        ...(filter.produkt ? { variant: { productId: filter.produkt } } : {}),
+        ...(filter.groesse ? { size: filter.groesse } : {}),
+      },
+    };
+  }
 
   const search = filter.suche ? sanitize(filter.suche) : '';
   if (search.length > 0) {
@@ -37,6 +46,12 @@ export function buildOrderWhere(filter: OrderFilter): Prisma.OrderWhereInput {
   }
 
   return where;
+}
+
+/** Alle bestellten Größen, in Konfektionsreihenfolge – für die Auswahl im Filter. */
+export async function listOrderedSizes(): Promise<string[]> {
+  const rows = await prisma.orderItem.findMany({ where: { size: { not: '' } }, distinct: ['size'], select: { size: true } });
+  return rows.map((row) => row.size).sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b, 'de'));
 }
 
 export async function listOrders(filter: OrderFilter) {

@@ -80,6 +80,7 @@ model User {
 
   sessions         Session[]
   recoveryCodes    RecoveryCode[]
+  trustedDevices   TrustedDevice[]
   broadcasts       Broadcast[]
   auditLogs        AuditLog[]
   distributedItems OrderItem[]    @relation("DistributedBy")
@@ -108,6 +109,25 @@ model Session {
 }
 
 /// Einmal nutzbare 2FA-Notfallcodes, Argon2-gehasht.
+/// "Diesem Gerät 30 Tage vertrauen": Auf diesem Browser entfällt der zweite Faktor, das
+/// Passwort bleibt Pflicht. Wie bei Sessions steht nur der SHA-256-Hash des Cookie-Tokens
+/// in der Datenbank. Passwortwechsel, 2FA-Reset und Deaktivierung löschen alle Einträge.
+model TrustedDevice {
+  id         String   @id
+  userId     String
+  /// Grobe Beschreibung wie "Safari auf iPhone" – nicht der komplette User-Agent.
+  label      String   @db.VarChar(80)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("trusted_devices")
+}
+
 model RecoveryCode {
   id       String    @id @default(cuid())
   userId   String

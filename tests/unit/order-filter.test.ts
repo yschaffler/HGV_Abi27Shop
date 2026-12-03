@@ -30,4 +30,9 @@ describe('Filter der Bestellübersicht', () => {
   it('nimmt bei doppelten Parametern den ersten', () => {
     expect(orderFilterSchema.parse({ zahlung: ['PAID', 'FAILED'], seite: ['2', '3'] })).toEqual({ zahlung: 'PAID', seite: 2 });
   });
+
+  it('nimmt Größen wie XL oder 3XL, aber keine Sonderzeichen', () => {
+    expect(orderFilterSchema.parse({ groesse: '3XL' }).groesse).toBe('3XL');
+    expect(orderFilterSchema.parse({ groesse: '<script>' }).groesse).toBeUndefined();
+  });
 });

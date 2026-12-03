@@ -9,7 +9,7 @@ import {
   orderFilterSchema,
 } from '@/lib/validation/admin';
 import { CatchUpPaymentsButton } from '@/components/admin/payment-tools';
-import { listOrders } from '@/server/admin/orders';
+import { listOrderedSizes, listOrders } from '@/server/admin/orders';
 import { prisma } from '@/server/db';
 
 export const metadata: Metadata = { title: 'Bestellungen', robots: { index: false, follow: false } };
@@ -52,13 +52,14 @@ export default async function OrdersPage({
   // statt eine Fehlerseite zu erzeugen.
   const filter = orderFilterSchema.parse(query);
 
-  const [{ orders, total, page, pageCount }, openPayments, missingMails, products] = await Promise.all([
+  const [{ orders, total, page, pageCount }, openPayments, missingMails, products, sizes] = await Promise.all([
     listOrders(filter),
     prisma.order.count({
       where: { paymentStatus: { in: ['PENDING', 'FAILED'] }, stripeCheckoutSessionId: { not: null } },
     }),
     prisma.order.count({ where: { paymentStatus: 'PAID', confirmationEmailSentAt: null } }),
     prisma.product.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true } }),
+    listOrderedSizes(),
   ]);
 
   function pageHref(targetPage: number): string {
@@ -68,6 +69,7 @@ export default async function OrdersPage({
     if (filter.sammelbestellung) params.set('sammelbestellung', filter.sammelbestellung);
     if (filter.ausgabe) params.set('ausgabe', filter.ausgabe);
     if (filter.produkt) params.set('produkt', filter.produkt);
+    if (filter.groesse) params.set('groesse', filter.groesse);
     params.set('seite', String(targetPage));
     return `/admin/orders?${params.toString()}`;
   }
@@ -98,7 +100,7 @@ export default async function OrdersPage({
       </section>
 
       {/* Filter als GET-Formular: funktioniert ohne JavaScript und ist teil- und lesbar in der URL. */}
-      <form method="get" className="surface-card grid gap-3 rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <form method="get" className="surface-card grid gap-3 rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-7">
         <div className="sm:col-span-2">
           <label htmlFor="suche" className="field-label">Name, Bestellnummer oder E-Mail</label>
           <input id="suche" name="suche" defaultValue={filter.suche ?? ''} maxLength={80} className="field-input" />
@@ -110,6 +112,16 @@ export default async function OrdersPage({
             <option value="">Alle</option>
             {products.map((product) => (
               <option key={product.id} value={product.id}>{product.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="groesse" className="field-label">Größe</label>
+          <select id="groesse" name="groesse" defaultValue={filter.groesse ?? ''} className="field-input">
+            <option value="">Alle</option>
+            {sizes.map((size) => (
+              <option key={size} value={size}>{size}</option>
             ))}
           </select>
         </div>
@@ -144,7 +156,7 @@ export default async function OrdersPage({
           </select>
         </div>
 
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-7">
           <button type="submit" className="btn-primary">Filtern</button>
           <Link href="/admin/orders" className="btn-secondary">Zurücksetzen</Link>
         </div>

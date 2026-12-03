@@ -41,7 +41,7 @@ export type AggregateRow = {
  */
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL'];
 
-function sizeRank(size: string): number {
+export function sizeRank(size: string): number {
   const index = SIZE_ORDER.indexOf(size.trim().toUpperCase());
   return index === -1 ? SIZE_ORDER.length : index;
 }

@@ -11,6 +11,7 @@ import {
   markSessionTotpVerified,
 } from '@/server/auth/session';
 import { confirmTotpSetup } from '@/server/auth/totp-setup';
+import { trustCurrentDevice, TRUSTED_DEVICE_DAYS } from '@/server/auth/trusted-device';
 import { verifyTotpCode } from '@/server/auth/totp';
 import { prisma } from '@/server/db';
 import { logUnexpected } from '@/server/logger';
@@ -148,6 +149,17 @@ export async function verifyTotpAction(_previous: TotpState, formData: FormData)
       entityId: context.user.id,
       summary: useRecoveryCode ? 'Anmeldung mit Notfallcode' : 'Anmeldung mit zweitem Faktor',
     });
+
+    if (formData.get('vertrauen') === 'on') {
+      await trustCurrentDevice(context.user.id);
+      await recordAudit({
+        actor: { id: context.user.id, email: user.email },
+        action: 'TRUSTED_DEVICE_ADDED',
+        entityType: 'User',
+        entityId: context.user.id,
+        summary: `Gerät für ${TRUSTED_DEVICE_DAYS} Tage als vertraut markiert`,
+      });
+    }
   } catch (error) {
     const errorId = logUnexpected('verifyTotpAction', error);
     return { status: 'error', message: `Prüfung derzeit nicht möglich. (Kennung ${errorId})` };
@@ -184,6 +196,7 @@ export async function confirmTotpSetupAction(
 
     // Die Session gilt jetzt als vollständig authentifiziert.
     await markSessionTotpVerified(context.sessionId);
+    if (formData.get('vertrauen') === 'on') await trustCurrentDevice(context.user.id);
   } catch (error) {
     const errorId = logUnexpected('confirmTotpSetupAction', error);
     return { status: 'error', message: `Einrichtung derzeit nicht möglich. (Kennung ${errorId})` };

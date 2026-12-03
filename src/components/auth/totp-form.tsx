@@ -63,6 +63,14 @@ export function TotpForm({ mode }: { mode: 'totp' | 'recovery' }) {
         />
       </div>
 
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="vertrauen" className="size-4" />
+        Diesem Gerät 30 Tage vertrauen
+      </label>
+      <p className="text-muted-foreground -mt-2 text-xs">
+        Dann reicht hier künftig das Passwort. Nur auf deinem eigenen Gerät verwenden.
+      </p>
+
       <SubmitButton />
 
       <Link

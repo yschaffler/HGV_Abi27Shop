@@ -24,6 +24,7 @@ export const orderFilterSchema = z.object({
   sammelbestellung: optionalParam(z.enum(FULFILLMENT_STATUSES)),
   ausgabe: optionalParam(z.enum(ORDER_DISTRIBUTION_STATUSES)),
   produkt: optionalParam(z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/)),
+  groesse: optionalParam(z.string().trim().max(20).regex(/^[\p{L}\p{N} ./-]+$/u)),
   seite: z.preprocess((value) => (Array.isArray(value) ? value[0] : value), z.coerce.number().int().min(1).max(1000)).catch(1),
 });
 

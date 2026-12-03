@@ -118,8 +118,9 @@ async function main(): Promise<void> {
       where: { email },
       data: { name, role, passwordHash, isActive: true, failedLoginAttempts: 0, lockedUntil: null },
     });
-    // Passwortwechsel meldet alle bestehenden Sessions ab.
+    // Passwortwechsel meldet alle bestehenden Sessions ab und vergisst vertraute Geräte.
     await prisma.session.deleteMany({ where: { userId: existing.id } });
+    await prisma.trustedDevice.deleteMany({ where: { userId: existing.id } });
     stdout.write(`\nBenutzer ${email} aktualisiert (Rolle ${role}). Alle Sessions wurden beendet.\n`);
   } else {
     await prisma.user.create({ data: { email, name, role, passwordHash } });
