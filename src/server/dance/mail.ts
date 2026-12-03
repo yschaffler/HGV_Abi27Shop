@@ -93,7 +93,7 @@ function partnerBlock(registration: NonNullable<Awaited<ReturnType<typeof loadFo
       'einen Tanzpartner sucht, und connecte dich mit ihnen.',
   ];
   const requested = registration.requestedPartner
-    ? `Hinweis: ${registration.requestedPartner.firstName} ${registration.requestedPartner.lastName} hatte zum Zeitpunkt deiner Zahlung schon eine andere Tanzpartnerin bzw. einen anderen Tanzpartner. Wir melden uns, falls wir helfen können.`
+    ? `Hinweis: ${registration.requestedPartner.firstName} ${registration.requestedPartner.lastName} hatte zum Zeitpunkt deiner Zahlung schon eine andere Tanzpartnerin bzw. einen anderen Tanzpartner. Auf deiner Anmeldeseite siehst du, wer noch jemanden sucht.`
     : null;
 
   return {
