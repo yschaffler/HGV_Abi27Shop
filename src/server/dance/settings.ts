@@ -17,7 +17,8 @@ export const DANCE_SETTINGS_ID = 1;
 const DEFAULT_DESCRIPTION =
   'Gemeinsam für den Abiball tanzen lernen. Melde dich an, bezahle direkt online und gib ' +
   'deiner Tanzpartnerin oder deinem Tanzpartner danach deinen persönlichen Einladungslink. ' +
-  'Du hast noch niemanden? Kein Problem – meld dich trotzdem an, wir helfen bei der Zuordnung.';
+  'Du hast noch niemanden? Meld dich trotzdem an – auf deiner Anmeldeseite siehst du, wer auch noch ' +
+  'eine Tanzpartnerin oder einen Tanzpartner sucht, und kannst dich mit ihnen connecten.';
 
 export async function getDanceSettings(): Promise<DanceSettingsModel> {
   const existing = await prisma.danceSettings.findUnique({ where: { id: DANCE_SETTINGS_ID } });

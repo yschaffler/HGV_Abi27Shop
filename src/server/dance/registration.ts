@@ -77,7 +77,7 @@ export async function createDanceRegistration(
       return {
         ok: false,
         code: 'PARTNER',
-        message: `${inviter.firstName} ${inviter.lastName} hat schon eine Tanzpartnerin bzw. einen Tanzpartner. Melde dich ohne Code an – wir helfen bei der Zuordnung.`,
+        message: `${inviter.firstName} ${inviter.lastName} hat schon eine Tanzpartnerin bzw. einen Tanzpartner. Melde dich ohne Code an – auf deiner Anmeldeseite siehst du dann, wer noch jemanden sucht.`,
       };
     }
     requestedPartnerId = inviter.id;
