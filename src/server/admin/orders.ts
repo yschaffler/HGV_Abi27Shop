@@ -23,6 +23,8 @@ export function buildOrderWhere(filter: OrderFilter): Prisma.OrderWhereInput {
   if (filter.zahlung) where.paymentStatus = filter.zahlung;
   if (filter.sammelbestellung) where.fulfillmentStatus = filter.sammelbestellung;
   if (filter.ausgabe) where.distributionStatus = filter.ausgabe;
+  // Bestellungen, die mindestens einen Artikel dieses Produkts enthalten.
+  if (filter.produkt) where.items = { some: { variant: { productId: filter.produkt } } };
 
   const search = filter.suche ? sanitize(filter.suche) : '';
   if (search.length > 0) {

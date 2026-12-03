@@ -10,12 +10,21 @@ export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'REFUNDED', 'CANCE
 export const FULFILLMENT_STATUSES = ['NEW', 'ORDERED', 'ARRIVED'] as const;
 export const ORDER_DISTRIBUTION_STATUSES = ['NOT_DISTRIBUTED', 'PARTIALLY_DISTRIBUTED', 'FULLY_DISTRIBUTED'] as const;
 
+/**
+ * Filter der Bestellübersicht aus der URL. Das GET-Formular schickt für "Alle" einen leeren
+ * Wert (`zahlung=`) – der zählt als "kein Filter". Jedes Feld fällt einzeln auf seinen
+ * Standard zurück, damit ein kaputter Wert nicht alle anderen Filter mitreißt.
+ */
+const optionalParam = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (Array.isArray(value) ? value[0] : value) || undefined, schema.optional()).catch(undefined);
+
 export const orderFilterSchema = z.object({
-  suche: z.string().trim().max(80).optional(),
-  zahlung: z.enum(PAYMENT_STATUSES).optional(),
-  sammelbestellung: z.enum(FULFILLMENT_STATUSES).optional(),
-  ausgabe: z.enum(ORDER_DISTRIBUTION_STATUSES).optional(),
-  seite: z.coerce.number().int().min(1).max(1000).default(1),
+  suche: optionalParam(z.string().trim().max(80)),
+  zahlung: optionalParam(z.enum(PAYMENT_STATUSES)),
+  sammelbestellung: optionalParam(z.enum(FULFILLMENT_STATUSES)),
+  ausgabe: optionalParam(z.enum(ORDER_DISTRIBUTION_STATUSES)),
+  produkt: optionalParam(z.string().trim().regex(/^[A-Za-z0-9_-]{1,64}$/)),
+  seite: z.preprocess((value) => (Array.isArray(value) ? value[0] : value), z.coerce.number().int().min(1).max(1000)).catch(1),
 });
 
 export type OrderFilter = z.infer<typeof orderFilterSchema>;

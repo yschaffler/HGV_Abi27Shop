@@ -50,15 +50,15 @@ export default async function OrdersPage({
 
   // Unbekannte oder manipulierte Filterwerte fallen auf die Standardwerte zurück,
   // statt eine Fehlerseite zu erzeugen.
-  const parsed = orderFilterSchema.safeParse(query);
-  const filter = parsed.success ? parsed.data : orderFilterSchema.parse({});
+  const filter = orderFilterSchema.parse(query);
 
-  const [{ orders, total, page, pageCount }, openPayments, missingMails] = await Promise.all([
+  const [{ orders, total, page, pageCount }, openPayments, missingMails, products] = await Promise.all([
     listOrders(filter),
     prisma.order.count({
       where: { paymentStatus: { in: ['PENDING', 'FAILED'] }, stripeCheckoutSessionId: { not: null } },
     }),
     prisma.order.count({ where: { paymentStatus: 'PAID', confirmationEmailSentAt: null } }),
+    prisma.product.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true } }),
   ]);
 
   function pageHref(targetPage: number): string {
@@ -67,6 +67,7 @@ export default async function OrdersPage({
     if (filter.zahlung) params.set('zahlung', filter.zahlung);
     if (filter.sammelbestellung) params.set('sammelbestellung', filter.sammelbestellung);
     if (filter.ausgabe) params.set('ausgabe', filter.ausgabe);
+    if (filter.produkt) params.set('produkt', filter.produkt);
     params.set('seite', String(targetPage));
     return `/admin/orders?${params.toString()}`;
   }
@@ -97,10 +98,20 @@ export default async function OrdersPage({
       </section>
 
       {/* Filter als GET-Formular: funktioniert ohne JavaScript und ist teil- und lesbar in der URL. */}
-      <form method="get" className="surface-card grid gap-3 rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <form method="get" className="surface-card grid gap-3 rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-6">
         <div className="sm:col-span-2">
           <label htmlFor="suche" className="field-label">Name, Bestellnummer oder E-Mail</label>
           <input id="suche" name="suche" defaultValue={filter.suche ?? ''} maxLength={80} className="field-input" />
+        </div>
+
+        <div>
+          <label htmlFor="produkt" className="field-label">Produkt</label>
+          <select id="produkt" name="produkt" defaultValue={filter.produkt ?? ''} className="field-input">
+            <option value="">Alle</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>{product.name}</option>
+            ))}
+          </select>
         </div>
 
         <div>
@@ -133,7 +144,7 @@ export default async function OrdersPage({
           </select>
         </div>
 
-        <div className="flex items-end gap-2 sm:col-span-2">
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
           <button type="submit" className="btn-primary">Filtern</button>
           <Link href="/admin/orders" className="btn-secondary">Zurücksetzen</Link>
         </div>
