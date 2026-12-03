@@ -181,7 +181,7 @@ export default async function DanceRegistrationPage({ params, searchParams }: Pa
                     </summary>
                     <div className="mt-3 space-y-2">
                       <p className="text-muted-foreground text-xs">
-                        Damit geht die Anmeldung auch ohne Zugangscode, z. B. für jemanden von einer anderen Schule.
+                        Damit geht die Anmeldung auch ohne Zugangscode.
                       </p>
                       <CopyField value={inviteUrl} label="Einladungslink" />
                     </div>
